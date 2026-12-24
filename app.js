@@ -1058,13 +1058,17 @@
   }
   initVoiceNotePlayer();
 
-  function getTimeAwareSubtitle() {
+  function getTimeAwareSubtitle(senderName = "Rasya") {
     const hr = new Date().getHours();
-    if (hr >= 5 && hr < 11) return "Pagi pelan-pelan ya, sayang";
-    if (hr >= 11 && hr < 15) return "Siang tenang buat ayy";
-    if (hr >= 15 && hr < 19) return "Sore lembut buat princessku";
-    return "Malam hangat · istirahat ya";
+    const who = (senderName || "Rasya").trim();
+    if (hr >= 5 && hr < 11) return `Pagi lembut · by ${who}`;
+    if (hr >= 11 && hr < 15) return `Siang tenang · by ${who}`;
+    if (hr >= 15 && hr < 19) return `Sore hangat · by ${who}`;
+    return `Malam hangat · by ${who}`;
   }
+
+  const coverSignatureEl = document.getElementById("cover-signature");
+  const atelierCreditEl = document.getElementById("atelier-credit");
 
   function renderPersonalCopy() {
     const herName = config.herName || "Sayangku";
@@ -1072,7 +1076,21 @@
     document.title = `Atelier Lily Pink — Untuk ${herName}`;
     coverForEl.textContent = config.coverForLabel || `Untuk ${herName}`;
     headerNameEl.textContent = `Untuk ${herName}`;
-    if (headerSubEl) headerSubEl.textContent = getTimeAwareSubtitle();
+    if (headerSubEl) headerSubEl.textContent = getTimeAwareSubtitle(sender);
+    if (coverSignatureEl) {
+      coverSignatureEl.innerHTML = "";
+      coverSignatureEl.append("Dirancang penuh sayang · ");
+      const strong = document.createElement("strong");
+      strong.textContent = `by ${sender}`;
+      coverSignatureEl.append(strong);
+    }
+    if (atelierCreditEl) {
+      atelierCreditEl.innerHTML = "";
+      atelierCreditEl.append("Dibuat khusus penuh sayang · ");
+      const strong = document.createElement("strong");
+      strong.textContent = `by ${sender}`;
+      atelierCreditEl.append(strong);
+    }
     chatSenderNameEl.textContent = sender;
     if (config.introTitle) coverTitleEl.textContent = config.introTitle;
     if (config.introLead) coverLeadEl.textContent = config.introLead;

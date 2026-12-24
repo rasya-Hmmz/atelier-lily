@@ -70,10 +70,13 @@
     const cupGrad = ctx.createLinearGradient(-15, -10, 15, 16);
     cupGrad.addColorStop(0, "#ffffff");
     cupGrad.addColorStop(1, "#f2dbe3");
+    // Fast soft drop shadow without expensive per-frame shadowBlur
+    ctx.fillStyle = "rgba(110, 44, 72, 0.14)";
+    ctx.beginPath();
+    ctx.ellipse(0, 17, 13, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = cupGrad;
-    ctx.shadowColor = "rgba(110, 44, 72, 0.18)";
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 3;
     ctx.beginPath();
     ctx.moveTo(-15, -10);
     ctx.lineTo(15, -10);
@@ -82,7 +85,6 @@
     ctx.quadraticCurveTo(-10, 17, -12, 12);
     ctx.closePath();
     ctx.fill();
-    ctx.shadowColor = "transparent";
     ctx.strokeStyle = "rgba(198, 151, 108, 0.5)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
@@ -169,7 +171,9 @@
     ctx.fillRect(-12, 2, 25, 10);
     ctx.fill();
 
-    ctx.fillStyle = Math.sin(time * 14) > 0 ? "#f7c46c" : "#eb8d6c";
+    // Gentle warm amber lightning bolt (no harsh strobe flicker!)
+    const boltPulse = 0.5 + 0.5 * Math.sin(time * 4.2);
+    ctx.fillStyle = `rgb(${Math.round(238 + boltPulse * 14)}, ${Math.round(164 + boltPulse * 38)}, ${Math.round(100 + boltPulse * 12)})`;
     ctx.beginPath();
     ctx.moveTo(1, 8);
     ctx.lineTo(-4.5, 16.5);
@@ -304,7 +308,11 @@
   function initCatchGame(hooks) {
     const STORAGE_BEST = "atelier_lily_catch_best_v3";
     const canvas = document.getElementById("catch-canvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const bgCache = document.createElement("canvas");
+    const bgCtx = bgCache.getContext("2d", { alpha: false });
+    let bgCacheBuilt = false;
+    let bgCacheDim = null;
     const heartsEl = document.getElementById("catch-hearts");
     const timeEl = document.getElementById("catch-time");
     const comboEl = document.getElementById("catch-combo");
@@ -394,15 +402,29 @@
     let basketSquash = 0;
     let shakeTimer = 0;
     let hurtFlash = 0;
+    let feverBlend = 0;
     let spawnAcc = 0;
     let lastStormElapsed = -99;
     let lastGoodItemX = null;
     let trailQueue = [];
 
+    // Cached HUD values so updateHud() NEVER thrashes DOM 60 times/sec!
+    let hudPrevScore = -1;
+    let hudPrevBest = -1;
+    let hudPrevSec = -1;
+    let hudPrevMult = -1;
+    let hudPrevShield = null;
+
     let items = [];
     let particles = [];
     let popups = [];
     const keys = { left: false, right: false };
+
+    function getCatchDpr() {
+      const raw = window.devicePixelRatio || 1;
+      const isCompact = window.innerWidth <= 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      return Math.min(raw, isCompact ? 1.5 : 1.75);
+    }
 
     const HEART_SVG =
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 20.4l-1.35-1.23C5.4 14.36 2 11.27 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.77-3.4 6.86-8.65 11.68L12 20.4z"/></svg>';
@@ -425,15 +447,31 @@
       return 1;
     }
 
-    function updateHud() {
+    function updateHud(force = false) {
       const mult = getMultiplier();
       maxMult = Math.max(maxMult, mult);
-      scoreEl.textContent = String(score);
-      bestEl.textContent = String(bestScore);
-      timeEl.textContent = `${Math.ceil(timeLeft)}d`;
-      comboEl.textContent = `x${mult}`;
-      comboPill.classList.toggle("is-fever", mult >= 3);
-      if (shieldPill) shieldPill.hidden = !shieldActive;
+      const sec = Math.ceil(timeLeft);
+      if (force || score !== hudPrevScore) {
+        scoreEl.textContent = String(score);
+        hudPrevScore = score;
+      }
+      if (force || bestScore !== hudPrevBest) {
+        bestEl.textContent = String(bestScore);
+        hudPrevBest = bestScore;
+      }
+      if (force || sec !== hudPrevSec) {
+        timeEl.textContent = `${sec}d`;
+        hudPrevSec = sec;
+      }
+      if (force || mult !== hudPrevMult) {
+        comboEl.textContent = `x${mult}`;
+        comboPill.classList.toggle("is-fever", mult >= 3);
+        hudPrevMult = mult;
+      }
+      if (shieldPill && (force || shieldActive !== hudPrevShield)) {
+        shieldPill.hidden = !shieldActive;
+        hudPrevShield = shieldActive;
+      }
     }
 
     function showWaveBanner(title, sub) {
@@ -442,47 +480,95 @@
       bannerTimer = 2.2;
     }
 
-    function drawConservatoryBackdrop(t, fever) {
+    // Cache static sky, glasshouse arches & garden hills ONCE (rebuilt only on resize/theme change!)
+    function rebuildStaticBackdrop() {
       const isDim = document.body.classList.contains("is-dim");
-      // Sunlit or moonlit velvet-rose conservatory sky gradient
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      bgCacheDim = isDim;
+      const dpr = getCatchDpr();
+      const pxW = Math.max(1, Math.floor(W * dpr));
+      const pxH = Math.max(1, Math.floor(H * dpr));
+      if (bgCache.width !== pxW || bgCache.height !== pxH) {
+        bgCache.width = pxW;
+        bgCache.height = pxH;
+      }
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const sky = bgCtx.createLinearGradient(0, 0, 0, H);
       if (isDim) {
-        sky.addColorStop(0, fever ? "#341e2a" : "#261622");
+        sky.addColorStop(0, "#261622");
         sky.addColorStop(0.58, "#1c1018");
         sky.addColorStop(1, "#150c13");
       } else {
-        sky.addColorStop(0, fever ? "#fdf0e2" : "#fae9f0");
+        sky.addColorStop(0, "#fae9f0");
         sky.addColorStop(0.58, "#fdf8fa");
         sky.addColorStop(1, "#f3e6ec");
       }
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
+      bgCtx.fillStyle = sky;
+      bgCtx.fillRect(0, 0, W, H);
 
-      // Subtle glasshouse botanical conservatory arches in background
-      ctx.save();
-      ctx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.14)" : "rgba(198, 151, 108, 0.14)";
-      ctx.lineWidth = 1.4;
+      // Subtle glasshouse botanical conservatory arches
+      bgCtx.save();
+      bgCtx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.14)" : "rgba(198, 151, 108, 0.14)";
+      bgCtx.lineWidth = 1.4;
       const archCount = Math.max(3, Math.floor(W / 180));
       const archW = W / archCount;
       for (let i = 0; i < archCount; i++) {
         const ax = i * archW + archW / 2;
-        ctx.beginPath();
-        ctx.arc(ax, H * 0.44, archW * 0.46, Math.PI, 0);
-        ctx.lineTo(ax + archW * 0.46, H);
-        ctx.moveTo(ax - archW * 0.46, H * 0.44);
-        ctx.lineTo(ax - archW * 0.46, H);
-        ctx.stroke();
+        bgCtx.beginPath();
+        bgCtx.arc(ax, H * 0.44, archW * 0.46, Math.PI, 0);
+        bgCtx.lineTo(ax + archW * 0.46, H);
+        bgCtx.moveTo(ax - archW * 0.46, H * 0.44);
+        bgCtx.lineTo(ax - archW * 0.46, H);
+        bgCtx.stroke();
       }
-      ctx.restore();
+      bgCtx.restore();
+
+      // Back botanical sage hill
+      bgCtx.fillStyle = isDim ? "rgba(42, 34, 48, 0.82)" : "rgba(218, 232, 220, 0.72)";
+      bgCtx.beginPath();
+      bgCtx.moveTo(0, H);
+      bgCtx.quadraticCurveTo(W * 0.28, H - 78, W * 0.56, H - 44);
+      bgCtx.quadraticCurveTo(W * 0.82, H - 18, W, H - 56);
+      bgCtx.lineTo(W, H);
+      bgCtx.closePath();
+      bgCtx.fill();
+
+      // Foreground blush-cream / velvet-plum garden terrace
+      bgCtx.fillStyle = isDim ? "rgba(56, 34, 48, 0.86)" : "rgba(244, 224, 233, 0.72)";
+      bgCtx.beginPath();
+      bgCtx.moveTo(0, H);
+      bgCtx.quadraticCurveTo(W * 0.36, H - 28, W * 0.72, H - 42);
+      bgCtx.quadraticCurveTo(W * 0.9, H - 48, W, H - 30);
+      bgCtx.lineTo(W, H);
+      bgCtx.closePath();
+      bgCtx.fill();
+
+      bgCacheBuilt = true;
+    }
+
+    function drawConservatoryBackdrop(t, fBlend) {
+      const isDim = document.body.classList.contains("is-dim");
+      if (!bgCacheBuilt || bgCacheDim !== isDim) rebuildStaticBackdrop();
+
+      // 1 single GPU blit for sky + conservatory arches + hills!
+      ctx.drawImage(bgCache, 0, 0, bgCache.width, bgCache.height, 0, 0, W, H);
+
+      // Smooth warm golden tint when Fever glides in/out (zero sudden flashing!)
+      if (fBlend > 0.01) {
+        ctx.fillStyle = isDim
+          ? `rgba(235, 186, 120, ${(fBlend * 0.11).toFixed(3)})`
+          : `rgba(255, 224, 156, ${(fBlend * 0.18).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       // Diagonal golden sunlit / warm moonlight rays from upper-right
       ctx.save();
       const rayGrad = ctx.createLinearGradient(W * 0.85, 0, W * 0.3, H * 0.85);
       if (isDim) {
-        rayGrad.addColorStop(0, fever ? "rgba(235, 186, 120, 0.16)" : "rgba(235, 168, 195, 0.11)");
+        rayGrad.addColorStop(0, `rgba(235, 178, 170, ${(0.11 + fBlend * 0.06).toFixed(3)})`);
         rayGrad.addColorStop(1, "rgba(235, 168, 195, 0)");
       } else {
-        rayGrad.addColorStop(0, fever ? "rgba(255, 224, 156, 0.42)" : "rgba(255, 240, 212, 0.36)");
+        rayGrad.addColorStop(0, `rgba(255, 234, 194, ${(0.34 + fBlend * 0.10).toFixed(3)})`);
         rayGrad.addColorStop(1, "rgba(255, 240, 212, 0)");
       }
       ctx.fillStyle = rayGrad;
@@ -499,7 +585,7 @@
       ctx.restore();
 
       // Soft drifting watercolor clouds
-      ctx.fillStyle = isDim ? "rgba(74, 46, 66, 0.38)" : "rgba(255, 255, 255, 0.78)";
+      ctx.fillStyle = isDim ? "rgba(74, 46, 66, 0.36)" : "rgba(255, 255, 255, 0.74)";
       for (let i = 0; i < 4; i++) {
         const cx = ((t * (8 + i * 3.5) + i * (W * 0.28)) % (W + 160)) - 80;
         const cy = 42 + (i % 3) * 28;
@@ -511,59 +597,56 @@
       }
 
       // Floating warm sunlit dust motes / twilight fireflies
-      ambientMotes.forEach((m) => {
+      ctx.fillStyle = isDim
+        ? fBlend > 0.5
+          ? "rgba(246, 204, 128, 0.44)"
+          : "rgba(236, 178, 202, 0.28)"
+        : fBlend > 0.5
+        ? "rgba(235, 186, 102, 0.42)"
+        : "rgba(222, 168, 134, 0.30)";
+      for (let i = 0; i < ambientMotes.length; i++) {
+        const m = ambientMotes[i];
         const mx = (m.rx * W + Math.sin(t * m.sp + m.ph) * 16 + W) % W;
         const my = (m.ry * H - (t * 8 * m.sp) % (H * 0.85) + H * 0.85) % (H * 0.85);
-        ctx.fillStyle = isDim
-          ? fever
-            ? "rgba(246, 204, 128, 0.46)"
-            : "rgba(236, 178, 202, 0.3)"
-          : fever
-          ? "rgba(235, 186, 102, 0.45)"
-          : "rgba(222, 168, 134, 0.32)";
         ctx.beginPath();
         ctx.arc(mx, my, m.r, 0, Math.PI * 2);
         ctx.fill();
-      });
+      }
 
-      // Back botanical sage hill
-      ctx.fillStyle = isDim ? "rgba(42, 34, 48, 0.82)" : "rgba(218, 232, 220, 0.72)";
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      ctx.quadraticCurveTo(W * 0.28, H - 78, W * 0.56, H - 44);
-      ctx.quadraticCurveTo(W * 0.82, H - 18, W, H - 56);
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
-
-      // Swaying miniature garden lilies along distant meadow
-      meadowBlooms.forEach((b) => {
+      // Lightweight swaying miniature meadow blossoms (zero per-frame gradient thrash!)
+      ctx.strokeStyle = isDim ? "rgba(128, 162, 136, 0.42)" : "rgba(116, 152, 122, 0.55)";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < meadowBlooms.length; i++) {
+        const b = meadowBlooms[i];
         const bx = b.rx * W;
-        const sway = Math.sin(t * 1.8 + b.ph) * 5;
-        ctx.strokeStyle = isDim ? "rgba(128, 162, 136, 0.42)" : "rgba(116, 152, 122, 0.55)";
-        ctx.lineWidth = 1.6;
+        const sway = Math.sin(t * 1.8 + b.ph) * 4.5;
+        const tipX = bx + sway;
+        const tipY = H - 14 - b.h;
         ctx.beginPath();
         ctx.moveTo(bx, H - 14);
-        ctx.quadraticCurveTo(bx + sway * 0.5, H - 14 - b.h * 0.5, bx + sway, H - 14 - b.h);
+        ctx.quadraticCurveTo(bx + sway * 0.5, H - 14 - b.h * 0.5, tipX, tipY);
         ctx.stroke();
-        drawStargazerLily(ctx, bx + sway, H - 14 - b.h, 8 * b.sc, isDim ? 0.48 : 0.58, sway * 0.04, false);
-      });
 
-      // Foreground blush-cream / velvet-plum garden terrace
-      ctx.fillStyle = isDim ? "rgba(56, 34, 48, 0.86)" : "rgba(244, 224, 233, 0.72)";
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      ctx.quadraticCurveTo(W * 0.36, H - 28, W * 0.72, H - 42);
-      ctx.quadraticCurveTo(W * 0.9, H - 48, W, H - 30);
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
+        const r = 4.6 * b.sc;
+        ctx.fillStyle = isDim ? "rgba(232, 158, 188, 0.55)" : "rgba(230, 136, 174, 0.65)";
+        ctx.beginPath();
+        ctx.arc(tipX - r * 0.65, tipY, r * 0.72, 0, Math.PI * 2);
+        ctx.arc(tipX + r * 0.65, tipY, r * 0.72, 0, Math.PI * 2);
+        ctx.arc(tipX, tipY - r * 0.55, r * 0.76, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255, 246, 214, 0.85)";
+        ctx.beginPath();
+        ctx.arc(tipX, tipY - r * 0.1, r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      // Fever mode warm golden edge vignette
-      if (fever) {
-        ctx.strokeStyle = isDim ? "rgba(232, 186, 108, 0.42)" : "rgba(232, 186, 108, 0.55)";
-        ctx.lineWidth = 6;
-        ctx.strokeRect(3, 3, W - 6, H - 6);
+      // Smooth Fever mode warm golden edge vignette (fades in gently!)
+      if (fBlend > 0.02) {
+        ctx.strokeStyle = isDim
+          ? `rgba(232, 186, 108, ${(fBlend * 0.38).toFixed(3)})`
+          : `rgba(232, 186, 108, ${(fBlend * 0.48).toFixed(3)})`;
+        ctx.lineWidth = 5;
+        ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
       }
     }
 
@@ -577,20 +660,23 @@
       ctx.save();
       ctx.translate(x, y);
       if (golden) {
-        const pulse = 1 + Math.sin(elapsed * 7.5) * 0.1;
-        const halo = ctx.createRadialGradient(0, 0, radius * 0.25, 0, 0, radius * 1.7 * pulse);
-        halo.addColorStop(0, "rgba(246, 204, 112, 0.82)");
-        halo.addColorStop(0.55, "rgba(238, 186, 92, 0.35)");
+        const pulse = 1 + Math.sin(elapsed * 4.5) * 0.06;
+        const halo = ctx.createRadialGradient(0, 0, radius * 0.25, 0, 0, radius * 1.6 * pulse);
+        halo.addColorStop(0, "rgba(246, 204, 112, 0.72)");
+        halo.addColorStop(0.55, "rgba(238, 186, 92, 0.28)");
         halo.addColorStop(1, "rgba(238, 186, 92, 0)");
         ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.arc(0, 0, radius * 1.7 * pulse, 0, Math.PI * 2);
+        ctx.arc(0, 0, radius * 1.6 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Lightweight contact halo (ZERO expensive shadowBlur per frame!)
+        ctx.fillStyle = "rgba(128, 34, 72, 0.10)";
+        ctx.beginPath();
+        ctx.ellipse(0, 5, radius * 0.9, radius * 0.72, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.rotate(rot);
-      ctx.shadowColor = golden ? "rgba(186, 126, 36, 0.38)" : "rgba(128, 34, 72, 0.24)";
-      ctx.shadowBlur = 11;
-      ctx.shadowOffsetY = 4;
       const sz = radius * 2.7;
       ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
       ctx.restore();
@@ -667,7 +753,7 @@
     }
 
     function drawIdlePreview() {
-      drawConservatoryBackdrop(0, false);
+      drawConservatoryBackdrop(0, 0);
       drawWovenBasket(ctx, W / 2, H - 46, 0, 0, false, false, 3, lilySprite, lilySpriteReady);
     }
 
@@ -740,6 +826,7 @@
       basketSquash = 0;
       shakeTimer = 0;
       hurtFlash = 0;
+      feverBlend = 0;
       lastStormElapsed = -99;
       lastGoodItemX = null;
       keys.left = false;
@@ -749,7 +836,7 @@
       lastTs = 0;
 
       renderHearts();
-      updateHud();
+      updateHud(true);
       showWaveBanner("Gelombang 1 · Taman Pagi", "Tangkap Stargazer Lily & jaga combo!");
       pauseBtn.hidden = false;
       pauseBtn.textContent = "Jeda";
@@ -770,7 +857,7 @@
         ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
       }
 
-      drawConservatoryBackdrop(elapsed, fever);
+      drawConservatoryBackdrop(elapsed, feverBlend);
 
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
@@ -835,7 +922,7 @@
       }
 
       if (hurtFlash > 0) {
-        ctx.fillStyle = `rgba(155, 44, 89, ${(hurtFlash * 0.22).toFixed(3)})`;
+        ctx.fillStyle = `rgba(155, 44, 89, ${(hurtFlash * 0.14).toFixed(3)})`;
         ctx.fillRect(0, 0, W, H);
       }
 
@@ -911,6 +998,8 @@
 
       const mult = getMultiplier();
       const fever = mult >= 3;
+      const feverTarget = fever ? 1 : 0;
+      feverBlend += (feverTarget - feverBlend) * Math.min(1, dt * 4.5);
       const basketY = H - 46;
 
       for (let i = items.length - 1; i >= 0; i--) {
@@ -1036,17 +1125,33 @@
       if (!wrap) return;
       const rect = wrap.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const prevW = W || rect.width;
+
+      const nextW = Math.floor(rect.width);
+      const nextH = Math.floor(rect.height);
+      const widthChanged = Math.abs(nextW - W) > 2;
+      const heightDiff = Math.abs(nextH - H);
+
+      // Ignore mobile URL-bar scroll jitter (small height-only changes) so canvas NEVER blinks blank!
+      if (bgCacheBuilt && !widthChanged && heightDiff < 28) {
+        return;
+      }
+
+      const dpr = getCatchDpr();
+      const prevW = W || nextW;
       const ratio = prevW > 0 ? basketX / prevW : 0.5;
-      W = rect.width;
-      H = rect.height;
-      canvas.width = Math.floor(W * dpr);
-      canvas.height = Math.floor(H * dpr);
+      W = nextW;
+      H = nextH;
+      const targetPxW = Math.floor(W * dpr);
+      const targetPxH = Math.floor(H * dpr);
+      if (canvas.width !== targetPxW || canvas.height !== targetPxH) {
+        canvas.width = targetPxW;
+        canvas.height = targetPxH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rebuildStaticBackdrop();
+
       basketX = Math.max(54, Math.min(W - 54, ratio * W));
       targetX = basketX;
-      // Scale falling items proportionally so resizing desktop <-> mobile keeps them well-distributed!
       if (prevW > 0 && prevW !== W) {
         const scaleX = W / prevW;
         items.forEach((it) => {
@@ -1122,7 +1227,11 @@
     });
 
     window.addEventListener("atelier-theme-change", () => {
-      if (W > 10 && H > 10) renderCurrentFrame();
+      if (W > 10 && H > 10) {
+        rebuildStaticBackdrop();
+        if (running) renderCurrentFrame();
+        else drawIdlePreview();
+      }
     });
 
     return {

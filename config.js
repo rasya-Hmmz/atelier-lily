@@ -76,7 +76,7 @@ window.LILY_CARE_CONFIG = {
     },
     {
       label: "Sleep Call Semaleman",
-      detail: "Aku temenin teleponan atau video call pelan-pelan sampai ayy tertidur nyenyak."
+      detail: "Aku temenin call pelan-pelan sampai ayy tertidur nyenyak."
     },
     {
       label: "Nobar Pilihan Ayy",
@@ -194,7 +194,7 @@ window.LILY_CARE_CONFIG = {
       replies: [
         "Sini manja sepuasnya sama aku, princessskkuuuu… hari ini dunia boleh berhenti sebentar, soalnya prioritasku cuma bikin kamu nyaman dan tersenyum.",
         "Aku sayang banget sama kamu, ayy—mau kamu lagi ceria ataupun lagi lemes gulung selimut kayak sekarang, kamu tetap kesayanganku nomor satu.",
-        "Kalau mau aku temenin video call, sleep call, dengerin suara aku, atau klaim hadiah manja apa pun, bilang aja ya tayangggnyaaa acuuu—aku selalu ada buat kamu."
+        "Kalau mau aku temenin call, sleep call, dengerin suara aku, atau klaim hadiah manja apa pun, bilang aja ya tayangggnyaaa acuuu—aku selalu ada buat kamu."
       ]
     },
     {
@@ -219,7 +219,7 @@ window.LILY_CARE_CONFIG = {
       userText: "Lagi kangen kamu banget",
       replies: [
         "Jujur aku jauh lebih kangen sama princessskkuuuu… kalau bisa langsung datang ke depan pintumu sekarang, udah aku peluk lama banget tanpa dilepas cepat-cepat.",
-        "Walau jarak lagi misahin kita, kamu selalu ada di pikiranku setiap waktu, sayang. Malam ini kita VC atau sleep call ya tayangggnyaaa acuuu—biar kamu tetap ngerasa aku selalu di sebelahmu."
+        "Walau jarak lagi misahin kita, kamu selalu ada di pikiranku setiap waktu, sayang. Malam ini kita call atau sleep call ya tayangggnyaaa acuuu—biar kamu tetap ngerasa aku selalu di sebelahmu."
       ]
     },
     {
@@ -279,7 +279,7 @@ window.LILY_CARE_CONFIG = {
   careRequests: [
     { id: "coklat", label: "Kirimin coklat / matcha", waText: "lagi pengen coklat hangat atau minuman manis nih, kirimin dong ayy" },
     { id: "makan", label: "Kirimin makanan favorit", waText: "lagi pengen makanan favorit nih ayy, perutnya butuh yang hangat dan enak" },
-    { id: "call", label: "Ajak VC / sleep call", waText: "mau ditemenin call atau video call sebentar, diam-diaman sambil rebahan aja juga gapapa" },
+    { id: "call", label: "Ajak call / sleep call", waText: "mau ditemenin call sebentar, diam-diaman sambil rebahan aja juga gapapa" },
     { id: "vn", label: "Kirim VN & dengerin cerita", waText: "pengen dikirimin VN lembut atau cerita sebentar soal perut yang lagi sakit hari ini" },
     { id: "obat", label: "Kirimin koyo / pereda nyeri", waText: "perutnya lagi kram banget ayy, boleh tolong kirimin koyo hangat atau pereda nyeri ya" },
     { id: "kangen", label: "Lagi kangen, nobar yuk", waText: "lagi kangen kamu banget nih, pengen nobar berdua dari jauh atau ngobrol pelan aja" }

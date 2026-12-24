@@ -537,6 +537,7 @@ body.is-intro .global-music-dock {
   min-height: 100svh;
   padding: 5.1rem clamp(1rem, 4vw, 2.5rem) 8.4rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
 }
@@ -1403,6 +1404,7 @@ body.is-intro .global-music-dock {
   border: 1px solid var(--border-soft);
   font-size: 0.78rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
 }
 
@@ -1447,6 +1449,10 @@ body.is-intro .global-music-dock {
   display: block;
   touch-action: none;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Arcade Start / Result Overlay */
@@ -3789,7 +3795,7 @@ body.is-intro .global-music-dock {
   .rooms-viewport {
     padding-top: 4.35rem;
     padding-bottom: 6.4rem;
-    align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .room-head-row {
@@ -3952,7 +3958,7 @@ body.is-intro .global-music-dock {
   .rooms-viewport {
     padding-top: 4.9rem;
     padding-bottom: 7.4rem;
-    align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .home-layout,
@@ -4055,7 +4061,7 @@ body.is-intro .global-music-dock {
 @media (max-width: 600px) {
   .rooms-viewport {
     padding: 4.55rem 0.78rem 6.9rem;
-    align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .app-header {
@@ -4096,7 +4102,11 @@ body.is-intro .global-music-dock {
   }
 
   .header-sub {
-    display: none;
+    display: block;
+    font-size: 0.58rem;
+    letter-spacing: 0.03em;
+    line-height: 1.15;
+    white-space: nowrap;
   }
 
   .display-title {
@@ -4161,6 +4171,7 @@ body.is-intro .global-music-dock {
 
   .catch-canvas-wrap {
     height: clamp(385px, 56vh, 440px);
+    height: clamp(385px, 56svh, 440px);
   }
 
   .game-overlay-card {
@@ -5139,6 +5150,86 @@ body.is-dim .hug-warmth-aura {
 
 body.is-music-playing .home-visual-card {
   animation: livingLilyBreath 5.8s ease-in-out infinite;
+}
+
+/* Editorial Creator Signature ("by Rasya") */
+.cover-signature {
+  margin: 1.05rem 0 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.cover-signature strong {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--rose-deep);
+}
+
+.atelier-colophon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  margin: 0.45rem auto 0;
+  padding: 0.25rem 1.2rem 0.65rem;
+  max-width: 520px;
+  text-align: center;
+}
+
+.atelier-colophon p {
+  margin: 0;
+  font-size: 0.73rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.atelier-colophon strong {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  color: var(--rose-deep);
+}
+
+.colophon-line {
+  flex: 1;
+  max-width: 54px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(198, 151, 108, 0.55), transparent);
+}
+
+body.is-dim .cover-signature,
+body.is-dim .atelier-colophon p {
+  color: rgba(214, 188, 199, 0.72);
+}
+
+body.is-dim .cover-signature strong,
+body.is-dim .atelier-colophon strong {
+  color: #f3b2cc;
+}
+
+@media (max-width: 480px) {
+  .atelier-colophon {
+    gap: 0.5rem;
+    padding: 0.2rem 0.75rem 0.5rem;
+  }
+
+  .atelier-colophon p {
+    font-size: 0.69rem;
+    white-space: normal;
+  }
+
+  .colophon-line {
+    max-width: 28px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
