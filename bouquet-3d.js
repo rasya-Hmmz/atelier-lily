@@ -209,7 +209,7 @@ function createGiftTagMesh() {
   bCtx.font = 'italic 500 34px "Fraunces", Georgia, serif';
   bCtx.textAlign = "center";
   bCtx.textBaseline = "middle";
-  bCtx.fillText("Atelier Lily · Dari Rasya", 240, 88);
+  bCtx.fillText("Untuk Yuwi · Dari Rasya", 240, 88);
   const backTex = new THREE.CanvasTexture(backCanvas);
   backTex.colorSpace = THREE.SRGBColorSpace;
   backTex.anisotropy = 4;
@@ -597,6 +597,7 @@ function initBouquetStudio3D(hooks) {
     else if (view === "side") camGoal = new THREE.Vector3(d * 0.72, 0.44, d * 0.68);
     else if (view === "back") camGoal = new THREE.Vector3(0.0, 0.50, -d);
     else if (view === "auto") camGoal = null;
+    window.AtelierGlass?.ripple(canvas.parentElement);
     window.dispatchEvent(new CustomEvent("atelier-liquid-sync"));
   }
 
@@ -643,7 +644,11 @@ function initBouquetStudio3D(hooks) {
   }
 
   modeBtns.forEach((btn) => {
-    btn.addEventListener("click", () => setMode(btn.getAttribute("data-studio-mode")));
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("data-studio-mode");
+      if (next !== studioMode) window.AtelierGlass?.ripple(canvas.parentElement);
+      setMode(next);
+    });
   });
 
   function setPointerNdc(e) {
@@ -852,7 +857,7 @@ function initBouquetStudio3D(hooks) {
     selectedId = null;
     rebuildMeshes(false);
     persistBouquetDraft();
-    statusEl.textContent = "Kertas buket siap diisi lagi — pilih bunganya lalu sentuh + Tambah Tangkai ya, ayy.";
+    statusEl.textContent = "Kertas buket siap diisi lagi — pilih bunganya terus pencet + Tambah ya, ayy.";
   });
 
   saveBtn.addEventListener("click", () => {
@@ -885,7 +890,7 @@ function initBouquetStudio3D(hooks) {
     eCtx.fillStyle = "rgba(120, 84, 100, 0.68)";
     eCtx.font = '600 18px "Plus Jakarta Sans", sans-serif';
     eCtx.textAlign = "center";
-    eCtx.fillText(`ATELIER LILY PINK · UNTUK ${(hooks.getHerName?.() || "SAYANGKU").toUpperCase()}`, 540, 792);
+    eCtx.fillText("UNTUK YUWI · BY RASYA", 540, 792);
 
     selRing.visible = prevVis;
 
@@ -897,10 +902,22 @@ function initBouquetStudio3D(hooks) {
     const waNum = (hooks.getWhatsappNumber?.() || "").replace(/\D/g, "");
     if (waNum) {
       const noteTxt = (noteInput.value || "").trim() || "Untuk Sayangku";
-      const waMsg = `Sayang, aku baru bikin buket lily ("${noteTxt}") di taman kecil kita nih! Cantik nggak?`;
+      const waMsg = `Hai sayang 🌷\nAku baru bikin buket lily (*${noteTxt}*) di web dari kamu nih! Bentar aku kirim fotonya ya, cantik kaaan? 🤍`;
       statusEl.innerHTML = `Foto buket buat sayang udah kesimpan! <a class="inline-wa-link" href="https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener">Kirim kabar ke WA aku ↗</a>`;
+      const waLink = statusEl.querySelector(".inline-wa-link");
+      if (waLink && window.AtelierWA?.openSheet) {
+        waLink.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          window.AtelierWA.openSheet({
+            tag: "Kabar Buket Lily",
+            title: "Kirim kabar buket ke WA",
+            subtitle: "Foto buketnya udah kesimpan di galeri — habis ini tinggal kirim pesannya plus fotonya ke aku ya, ayy!",
+            message: waMsg
+          });
+        });
+      }
     } else {
-      statusEl.textContent = "Foto buket udah kesimpan buat tayangggnyaaa acuuu!";
+      statusEl.textContent = "Foto buket udah kesimpan buat tayangnyaaa acuuu!";
     }
   });
 

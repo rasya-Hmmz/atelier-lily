@@ -1,7 +1,7 @@
 {
-  "name": "Atelier Lily Pink — Untuk Sayangku",
-  "short_name": "Atelier Lily",
-  "description": "Taman bunga Stargazer lily pink penuh ketenangan — tempat merangkai buket, menyusun kenangan, memutar roda manja, dan membaca surat kecil dari jauh.",
+  "name": "Untuk Yuwi — by Rasya",
+  "short_name": "Dear Yuwi",
+  "description": "Taman kecil bunga Stargazer lily pink khusus buat Yuwi — ada buket lily, puzzle kenangan, roda manja, sama surat kecil dari Rasya.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,10 +11,21 @@
   "lang": "id",
   "icons": [
     {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
       "src": "assets/app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

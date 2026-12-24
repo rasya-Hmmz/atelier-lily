@@ -1,6 +1,6 @@
 /**
- * Konfigurasi personalisasi "Atelier Lily Pink — Untuk Sayangku"
- * Seluruh kata-kata ditulis santai, hangat, lembut, dan tulus kayak chat pacar beneran (LDR-ready).
+ * Konfigurasi personalisasi "Untuk Yuwi — by Rasya"
+ * Seluruh kata-kata ditulis lembut, romantis, ada sentuhan bahasa bayi tipis, penuh emongin & manjain (nol kata keras/formal).
  */
 window.LILY_CARE_CONFIG = {
   // Panggilan sayang utama (dipakai di header & kartu buket)
@@ -47,54 +47,49 @@ window.LILY_CARE_CONFIG = {
   musicUrl: "",
   musicVolume: 0.4,
 
-  // Opsional: rekam pesan suara (VN) kamu 15-30 detik, taruh di assets/pesan-suara.mp3 lalu isi path-nya di sini!
-  voiceNoteUrl: "",
-  voiceNoteTitle: "Dengerin suara aku bentar ya, sayang",
-  voiceNoteCaption: "VN singkat dari Rasya buat nemenin hari pertama kamu.",
-
-  // Sapaan pembuka di amplop
-  introTitle: "Sekebun lily pink buat tayangggnyaaa acuuu",
+  // Sapaan pembuka di amplop (romantis + bahasa bayi lembut + emongin)
+  introTitle: "Sini-siniii tayangnyaaa acuuu, ada sekebun lily pink buat kamu",
   introLead:
-    "Hari pertama pasti nggak enak banget ya rasanya, sayang? Maaf ya aku belum bisa langsung ada di sebelah kamu hari ini. Sini rebahan santai aja ayy—aku bikinin tempat kecil penuh bunga lily kesukaan kamu, ada buket yang bisa dirangkai sendiri, puzzle, hadiah manja, sama beberapa surat kecil dari aku.",
-  introButton: "Masuk ke taman lily",
+    "Lagi red day ya, tayang? Kasian banget princessskkuuuu pasti perutnya lagi ndaa enak… sini rebahan dulu ayy, ndaa usah mikirin apa-apa ya. Maaf ya acuuu belum bisa langsung ngelus perut kamu dari deket, jadi aku bikinin tempat kecil ini buat nemenin & manjain bayiiik dari sini.",
+  introButton: "Sini masuk, sayang",
 
   // Kalimat manis acak tiap kali tombol peluk atau bunga lily disentuh
   hugWhispers: [
-    "Peluk erat dari jauh dulu ya buat tayangggnyaaa acuuu.",
-    "Perutnya jangan nakal-nakal ya hari ini, sayang.",
-    "Princessskkuuuu tetep paling cantik kok walau lagi gulung selimut.",
-    "Elus kepala pelan dari jauh dulu ya ayy, nanti pas ketemu aku bayar beneran.",
-    "Hari ini resmi jadi hari bebas manja sepuasnya buat kamu, sayang.",
-    "Minum air hangat dikit-dikit ya cantik, biar perutnya lebih enakan.",
-    "Lagi kepengen jajan manis? Bilang aja ya ayy, langsung aku pesenin ke tempat kamu.",
-    "Walau lagi jauh, kamu tetep selalu di hati aku kok, sayang."
+    "Sini-siniii peluk erat banget dulu buat tayangnyaaa acuuu.",
+    "Perutnya ndaa boleh nakal-nakal ya hari ini, kasian cantikkk acuuu.",
+    "Mau lagi cemberut atau gulung selimut, princessskkuuuu tetep paling gemesin buat aku.",
+    "Puk-puk kepala pelan dari jauh dulu ya ayy, nanti pas ketemu aku peluk lama ndaa aku lepas.",
+    "Hari ini jadwalnya bayiiik bebas manjaaa sepuasnya sama aku, sayang.",
+    "Mimik air anget dikit-dikit ya cantik, biar perutnya lebih tenang.",
+    "Lagi pengen yang manis-manis? Bilang aja ya ayy, langsung aku pesenin buat kamu.",
+    "Walau sekarang lagi jauh, kamu tetep bayiiik kesayangan aku yang paling aku jaga kok, sayang."
   ],
 
-  // Hadiah untuk Roda Manja (100% romantis & LDR-ready)
+  // Hadiah untuk Roda Manja (100% romantis, manjain & LDR-ready, tanpa VN)
   wheelPrizes: [
     {
       label: "Kirim Coklat / Matcha",
-      detail: "Sebut aja minuman hangat atau coklat yang lagi kamu mau, langsung aku pesenin sampai depan rumah hari ini."
+      detail: "Tinggal sebut minuman anget atau coklat yang lagi ayy mau, langsung aku pesenin sampai depan rumah hari ini."
     },
     {
       label: "Sleep Call Semaleman",
-      detail: "Aku temenin call pelan-pelan sampai ayy ketiduran nyenyak."
+      detail: "Sini aku temenin call pelan-pelan sampai princessskkuuuu bobok nyenyak."
     },
     {
-      label: "Nobar Pilihan Ayy",
-      detail: "Bebas pilih film atau drakor apa aja buat kita tonton bareng dari jauh malem ini, sayang."
+      label: "Main Puzzle Bareng",
+      detail: "Kita lomba atau bantuin nyusun puzzle bareng sambil call santai—yang menang boleh request manjaaa tambahan ya, ayy!"
     },
     {
-      label: "Kirim VN & Cerita",
-      detail: "Boleh request VN pelan, nyanyian kecil, atau cerita pengantar tidur khusus buat princessskkuuuu."
+      label: "Dengerin Cerita Ayy",
+      detail: "Mau cerita panjang lebar, ngeluh manjaaa, atau aku yang ngobrol pelan sampai kamu bobok—aku siap kapan aja buat sayang."
     },
     {
       label: "Tabungan Peluk Erat",
-      detail: "Janji peluk paling lama plus pijit pundak buat tayangggnyaaa acuuu—langsung aku lunasin begitu kita ketemu nanti."
+      detail: "Janji peluk paling lama, elus kepala, plus pijit pundak buat tayangnyaaa acuuu—langsung aku lunasin pas ketemu nanti."
     },
     {
       label: "Bebas Manja 24 Jam",
-      detail: "Mau curhat, ngeluh, atau manja seharian—hari ini waktu aku full buat kamu, cantik."
+      detail: "Mau ngambek, ngeluh, atau manjaaa seharian—hari ini aku full emongin kamu, cantik."
     }
   ],
 
@@ -104,60 +99,60 @@ window.LILY_CARE_CONFIG = {
       id: "coupon-1",
       label: "Kupon 01",
       title: "Kirim Jajan Manis",
-      desc: "Coklat hangat, es krim, matcha, atau makanan yang lagi ayy mau—sebut aja ya, langsung aku pesenin ke tempat kamu."
+      desc: "Coklat anget, es krim, matcha, atau maem apa aja yang lagi ayy mau—sebut aja ya sayang, langsung aku pesenin ke tempat kamu."
     },
     {
       id: "coupon-2",
       label: "Kupon 02",
-      title: "Sleep Call & Manja",
-      desc: "Hari ini princessskkuuuu nggak perlu sok kuat ya. Mau ditemenin call diam-diaman atau manja terus juga aku selalu siap."
+      title: "Sleep Call & Diemongin",
+      desc: "Hari ini princessskkuuuu ndaa perlu sok kuat ya. Mau ditemenin call diam-diaman atau manjaaa terus juga aku selalu ada buat kamu."
     },
     {
       id: "coupon-3",
       label: "Kupon 03",
       title: "Tabungan Peluk Lama",
-      desc: "Buat tayangggnyaaa acuuu—sekarang peluk dari jauh dulu, nanti begitu ketemu langsung aku peluk lama banget tanpa dilepas cepet-cepet."
+      desc: "Buat tayangnyaaa acuuu—sekarang peluk dari jauh dulu ya, nanti begitu ketemu langsung aku peluk lama banget ndaa dilepas cepet-cepet."
     }
   ],
 
-  // 5 Amplop Surat Kecil (Santai, Hangat, Tulus — Nol Kaku!)
+  // 5 Amplop Surat Kecil (Romantis, Lembut, Bahasa Bayi Tipis, Emongin & Manjain)
   lilyBuds: [
     {
       id: "bud-1",
       title: "Surat Pertama",
-      tag: "Pelan-pelan ya, sayang",
-      body: "Kamu nggak lebay sama sekali kok kalau hari ini rasanya capek, sensitif, atau pengen nangis. Badan kamu lagi sakit banget, sayang—wajar banget kalau kamu lagi pengen dimanja sama dipeluk lebih lama."
+      tag: "Sini aku emongin dulu, tayang",
+      body: "Gapapa banget kalau hari ini kamu pengen cemberut, capekkk, manjaaa, atau tiba-tiba pengen nangis. Badan kamu lagi sakit banget, sayang—sini ndaa usah sok kuat ya, hari ini kamu cukup jadi princessskkuuuu yang aku emongin sama aku manjain terus."
     },
     {
       id: "bud-2",
       title: "Surat Kedua",
       tag: "Bunga kesukaan kamu",
-      body: "Karena hari ini aku belum bisa kasih buket langsung ke tangan kamu, aku penuhin tempat kecil ini pakai Stargazer lily pink kesukaan tayangggnyaaa acuuu. Sama kayak kamu—lembut, cantik, dan selalu bikin tenang."
+      body: "Karena hari ini acuuu belum bisa langsung anter buket lily ke tangan kamu, aku penuhin tempat ini pakai Stargazer lily pink favorit tayangnyaaa acuuu. Sama kayak kamu—lembut, gemesin, dan selalu bikin hati aku meleleh tiap liat kamu."
     },
     {
       id: "bud-3",
       title: "Surat Ketiga",
-      tag: "Jangan sungkan ya",
-      body: "Walau kita lagi jauh, kapan aja ayy pengen cerita, ngeluh perutnya sakit, atau cuma pengen ditemenin diam-diaman di call, langsung panggil aku ya. Aku nggak pernah ngerasa direpotin sama kamu."
+      tag: "Manja aja terus sama aku",
+      body: "Walau lagi jauh, kapan aja ayy pengen ngeluh perutnya sakit, pengen cerita, atau cuma pengen ditemenin diam-diaman di call sampai bobok, langsung panggil aku ya. Aku paling seneng kok ngemongin kamu, enggaa pernah ngerasa direpotin sama sekali."
     },
     {
       id: "bud-4",
       title: "Surat Keempat",
-      tag: "Jangan telat makan ya, cantik",
-      body: "Walau lagi males gerak dan aku belum bisa masakin langsung buat kamu, perutnya jangan sampai kosong ya sayang. Tinggal pencet aja apa yang lagi kamu mau di ruang Manja, biar langsung aku kirimin."
+      tag: "Maemnya ndaa boleh telat ya",
+      body: "Walau lagi mager gerak dan aku belum bisa suapin langsung, perutnya ndaa boleh sampai kosong ya sayang. Nanti makin sakit, aku ndaa tega liatnya. Tinggal pencet aja bayiiik lagi pengen maem atau jajan apa di ruang Manja, biar langsung aku pesenin."
     },
     {
       id: "bud-5",
       title: "Surat Kelima",
-      tag: "Janji pas ketemu nanti",
-      body: "Maaf ya hari ini belum bisa langsung peluk sama jagain kamu di sebelahmu. Sekarang fokus istirahat dulu ya princessskkuuuu—nanti begitu kita ketemu, semua peluk, jajan favorit, sama waktu berdua aku bayar lunas semuanya."
+      tag: "Janji lunas pas ketemu",
+      body: "Maaf banget ya hari ini belum bisa langsung meluk, puk-puk kepala, sama nemenin kamu rebahan di sebelahmu. Sekarang kamu bobok sama istirahat yang tenang dulu ya princessskkuuuu—begitu kita ketemu nanti, aku peluk lama banget, aku suapin maem kesukaan kamu, aku manjain sepuasnya."
     }
   ],
 
   // Surat rahasia setelah semua 5 amplop dibuka
   secretLetter: {
-    title: "Makasih ya udah kuat banget hari ini, sayang",
-    body: "Walau sekarang kita masih jauh, di hari pas kamu lagi ketawa-ketawa ataupun lagi meringkuk kesakitan kayak gini, sayang aku ke kamu nggak pernah berkurang sedikit pun. Tidur yang nyenyak ya tayangggnyaaa acuuu—aku sayang kamu banget, ayy."
+    title: "Makasih ya udah kuat banget hari ini, tayangnyaaa acuuu",
+    body: "Di hari pas kamu lagi ketawa paling ceria ataupun pas kamu lagi meringkuk manjaaa kesakitan kayak sekarang, sayang aku ke kamu ndaa bakal pernah berubah sedikit pun. Kamu tetep rumah ternyaman dan bayiiik kesayangan aku nomor satu. Bobok yang nyenyak ya sayang—aku sayang banget sama kamu, ayy."
   },
 
   // 3 Kartu Polaroid Kenangan (Foto bintang utama di tengah!)
@@ -170,42 +165,42 @@ window.LILY_CARE_CONFIG = {
     {
       image: "assets/yuwi-center.jpg",
       date: "Princessskkuuuu paling gemes",
-      caption: "Mau lagi senyum ataupun cemberut pakai topi stroberi, ayy tetep jadi favorit aku nomor satu."
+      caption: "Mau lagi senyum ataupun cemberut pakai topi stroberi, ayy tetep jadi rumah dan kesayangan aku nomor satu."
     },
     {
       image: "assets/polaroid-right.jpg",
       date: "Janji manis buat kita",
-      caption: "Hari ini aku kirimin hangatnya dari jauh dulu ya ayy, nanti pas ketemu kita makan coklat hangat sama stroberi bareng."
+      caption: "Hari ini aku kirimin hangatnya dari jauh dulu ya ayy, nanti pas ketemu kita maem coklat anget sama stroberi bareng."
     }
   ],
 
-  // 6 Topik Pesan Cepat dari Rasya (100% natural, romantis, lembut & anti-nyelekit)
+  // 6 Topik Pesan Cepat dari Rasya (100% romantis, lembut, bahasa bayi tipis, tanpa VN)
   chatOptions: [
     {
       id: "sakit",
       userText: "Perutku sakit banget :(",
       replies: [
-        "Duh kasihan banget tayangggnyaaa acuuu… sini peluk erat dari jauh dulu ya sayang, andai sakitnya bisa aku pindahin ke aku aja.",
-        "Maaf banget ya ayy hari ini aku belum bisa langsung di sebelah kamu buat ngelus perut sama nemenin kamu rebahan.",
-        "Istirahat santai aja ya cantik, nggak usah mikirin apa-apa dulu. Kalau lagi butuh koyo hangat, kompres, atau obat pereda nyeri, ketik aja di bawah biar langsung masuk WA aku—langsung aku kirimin sekarang juga buat princessskkuuuu."
+        "Sini-siniii kasian banget tayangnyaaa acuuu… peluk erat dulu ya sayang, andai sakitnya bisa pindah ke aku aja biar bayiiik ndaa ngerasain.",
+        "Maaf banget ya ayy hari ini acuuu belum bisa langsung di sebelah kamu buat ngelus perut sama puk-puk kamu sampai bobok.",
+        "Sekarang kamu rebahan aja ya cantik, ndaa usah ngapa-ngapain dulu. Kalau butuh koyo anget, kompres, atau obat, ketik aja di bawah biar langsung masuk WA aku—langsung aku kirimin sekarang juga buat princessskkuuuu."
       ]
     },
     {
       id: "manja",
       userText: "Lagi pengen dimanjaa",
       replies: [
-        "Sini manja sepuasnya sama aku, princessskkuuuu… hari ini yang paling penting cuma bikin kamu nyaman sama senyum lagi.",
-        "Aku sayang banget sama kamu, ayy—mau kamu lagi ceria ataupun lagi lemes gulung selimut kayak sekarang, kamu tetep kesayangan aku nomor satu.",
-        "Kalau mau aku temenin call, sleep call, dengerin suara aku, atau klaim hadiah manja apa aja, bilang aja ya tayangggnyaaa acuuu—aku selalu ada buat kamu."
+        "Sini manjaaa sepuasnya sama aku, princessskkuuuu… hari ini dunia boleh nunggu dulu, soalnya tugas aku cuma emongin kamu sampai senyum lagi.",
+        "Aku sayang banget sama kamu, ayy—mau kamu lagi ceria ataupun lagi lemes gulung selimut kayak sekarang, kamu tetep bayiiik kesayangan aku nomor satu.",
+        "Mau aku temenin call, sleep call, cerita-cerita santai, atau klaim hadiah manja apa aja, bilang aja ya tayangnyaaa acuuu—aku selalu ada buat kamu."
       ]
     },
     {
       id: "sensitif",
       userText: "Rasanya pengen nangis mulu",
       replies: [
-        "Nggak apa-apa banget kalau mau nangis, keluarin aja pelan-pelan ya sayang—kamu nggak perlu sok kuat di depan aku.",
-        "Apa pun yang lagi kamu rasain sekarang, aku ngerti kok ayy. Kamu nggak pernah lebay dan nggak pernah ngerepotin aku sama sekali.",
-        "Sini aku temenin ya tayangggnyaaa acuuu… mau cerita panjang lebar atau cuma pengen ditemenin diam-diaman di call, ketik aja di bawah ya, aku langsung nyamperin kamu di WA."
+        "Sini-siniii gapapa banget kalau mau nangis, keluarin aja pelan-pelan ya sayang—kamu ndaa usah sok kuat di depan aku.",
+        "Aku ngerti banget kok badan sama hati kamu lagi capekkk, ayy. Kamu ndaa pernah lebay dan enggaa pernah ngerepotin aku sama sekali.",
+        "Biar aku emongin ya tayangnyaaa acuuu… mau cerita panjang lebar atau cuma pengen ditemenin diam-diaman di call, ketik aja di bawah ya, aku langsung nyamperin kamu di WA."
       ]
     },
     {
@@ -213,77 +208,77 @@ window.LILY_CARE_CONFIG = {
       userText: "Lagi pengen yang manis!",
       replies: [
         "Yang manis buat orang paling manis di hidup aku ya, sayang?",
-        "Coklat hangat, stroberi, es krim, matcha, atau apa pun yang lagi ayy mau sekarang—ketik aja di bawah ya cantik, langsung aku pesenin sampai depan rumah hari ini juga."
+        "Coklat anget, stroberi, es krim, matcha, atau apa aja yang lagi ayy mau sekarang—ketik aja di bawah ya cantik, langsung aku pesenin sampai depan rumah hari ini juga."
       ]
     },
     {
       id: "kangen",
       userText: "Lagi kangen kamu banget",
       replies: [
-        "Jujur aku jauh lebih kangen sama princessskkuuuu… kalau bisa langsung ke tempat kamu sekarang, udah aku peluk lama banget nggak aku lepas-lepas.",
-        "Walau lagi jauh, kamu selalu ada di pikiran aku tiap waktu, sayang. Malem ini kita call atau sleep call ya tayangggnyaaa acuuu—biar kamu tetep ngerasa aku di sebelah kamu."
+        "Jujur acuuu jauh lebih kangen sama princessskkuuuu… kalau bisa langsung ke tempat kamu sekarang, udah aku peluk lama banget ndaa aku lepas-lepas.",
+        "Walau lagi jauh, kamu selalu ada di pikiran aku tiap waktu, sayang. Malem ini kita call atau sleep call ya tayangnyaaa acuuu—biar kamu tetep ngerasa aku di sebelah kamu."
       ]
     },
     {
       id: "bosen",
       userText: "Sepi nih, pengen ditemenin",
       replies: [
-        "Sini, kamu nggak pernah sendirian kok sayang—aku selalu mau nemenin ayy selama apa pun kamu butuh.",
-        "Mau call diam-diaman sambil rebahan, dengerin aku cerita, atau nobar berdua dari jauh—langsung ketik aja di bawah biar masuk ke WA aku ya, princessskkuuuu. Aku langsung nemenin kamu."
+        "Sini, kamu ndaa pernah sendirian kok sayang—aku paling seneng nemenin ayy selama apa pun kamu mau.",
+        "Mau call diam-diaman sambil rebahan, main puzzle bareng, atau dengerin lagu kesukaan kita berdua sambil ngobrol pelan—langsung ketik aja di bawah biar masuk ke WA aku ya, princessskkuuuu. Aku langsung nemenin bayiiik."
       ]
     }
   ],
 
-  // Pesan tingkat kram (1-5)
+  // Pesan tingkat kram (1-5) — super lembut, bahasa bayi tipis & emongin
   crampLevels: [
     {
       level: 1,
       label: "Masih aman",
       title: "Syukurlah masih agak ringan ya, sayang",
-      message: "Tetep jangan kecapekan ya ayy. Rebahan santai aja sambil rangkai buket lily atau main puzzle di ruang Main.",
-      tip: "Minum air hangat dikit-dikit biar perutnya tetep nyaman."
+      message: "Tetep ndaa boleh kecapekan ya ayy. Rebahan santai aja sambil rangkai buket lily atau main puzzle, biar aku temenin dari sini.",
+      tip: "Mimik air anget dikit-dikit ya cantik, biar perutnya tetep nyaman."
     },
     {
       level: 2,
       label: "Nyut-nyutan",
-      title: "Udah mulai kerasa ya, ayy?",
-      message: "Tinggalin dulu semua yang bikin capek ya sayang. Hari ini waktunya kamu istirahat sama dimanja aja.",
-      tip: "Pakai baju yang longgar biar perut nggak ketekan ya, cantik."
+      title: "Udah mulai kerasa ya, cantik?",
+      message: "Tinggalin dulu semua yang bikin capekkk ya sayang. Hari ini waktunya kamu rebahan, diemongin, sama dimanjain aja.",
+      tip: "Pakai baju yang longgar biar perut ndaa ketekan ya, ayy."
     },
     {
       level: 3,
       label: "Lumayan kram",
-      title: "Pelan-pelan atur napas bareng aku ya",
-      message: "Pasti nggak nyaman banget ya tayangggnyaaa acuuu. Pakai kompres hangat kalau ada, terus ikutin Napas 4·2·6 di samping ya.",
+      title: "Sini pelan-pelan atur napas bareng aku ya",
+      message: "Kasian banget tayangnyaaa acuuu pasti ndaa enak banget. Pakai kompres anget kalau ada, terus ikutin Napas 4·2·6 di samping ya.",
       tip: "Tiduran miring sambil tekuk lutut pelan biasanya bantu bikin perut lebih rileks."
     },
     {
       level: 4,
       label: "Sakit banget",
-      title: "Duh, kasihan banget princessskkuuuu",
-      message: "Nggak usah mikirin apa-apa dulu ya ayy. Fokus rebahan aja—pencet di bawah kalau mau aku kirimin sesuatu atau temenin call.",
-      tip: "Tempelin kompres hangat terus tarik napas pelan 4 detik, buang 6 detik."
+      title: "Duh kasian banget princessskkuuuu… sini pelukkk",
+      message: "Ndaa usah mikirin apa-apa dulu ya ayy. Fokus rebahan aja—pencet di bawah kalau mau aku kirimin sesuatu atau temenin call.",
+      tip: "Tempelin kompres anget terus tarik napas pelan 4 detik, buang 6 detik."
     },
     {
       level: 5,
       label: "Melilit parah",
-      title: "Andai aku bisa langsung peluk kamu sekarang",
-      message: "Minum pereda nyeri yang biasa cocok buat kamu ya sayang, terus merem pelan-pelan. Panggil aku kapan aja kalau mau ditemenin call walau cuma diam-diaman.",
-      tip: "Walau jauh, kamu nggak sendirian kok—aku selalu ada buat kamu, ayy."
+      title: "Andai acuuu bisa langsung peluk & elus perut kamu sekarang",
+      message: "Minum obat yang biasa cocok buat kamu ya sayang, terus merem pelan-pelan. Panggil aku kapan aja kalau mau ditemenin call sampai bobok.",
+      tip: "Walau jauh, kamu ndaa sendirian kok—aku selalu jagain bayiiik dari sini, ayy."
     }
   ],
 
-  hugCompleteTitle: "Pelukan hangat dari jauh buat tayangggnyaaa acuuu",
+  hugCompleteTitle: "Pelukan erat banget buat tayangnyaaa acuuu",
   hugCompleteMessage:
-    "Rasain hangatnya dari jauh dulu ya, sayang. Nanti pas kita ketemu, aku bayar lunas pelukannya beneran buat princessskkuuuu—lama, nggak dilepas cepet-cepet.",
+    "Sini rasain angetnya dulu dari jauh ya, sayang. Nanti pas kita ketemu, aku bayar lunas pelukannya beneran buat princessskkuuuu—lama, aku puk-puk kepalanya, ndaa dilepas cepet-cepet.",
 
-  // 6 Pilihan Pesan Manja 1-tap ke WhatsApp (100% LDR & Natural)
+  // 6 Pilihan Pesan Manja 1-tap ke WhatsApp (100% LDR, Lembut, Manjain, Tanpa VN)
   careRequests: [
-    { id: "coklat", label: "Kirimin coklat / matcha", waText: "lagi pengen coklat hangat atau minuman manis nih, kirimin dong ayy" },
-    { id: "makan", label: "Kirimin makanan favorit", waText: "lagi pengen makanan favorit nih ayy, perutnya butuh yang hangat dan enak" },
+    { id: "coklat", label: "Kirimin coklat / matcha", waText: "lagi pengen coklat anget atau minuman manis nih, kirimin dong ayy" },
+    { id: "makan", label: "Kirimin maem favorit", waText: "lagi pengen maem favorit nih ayy, perutnya butuh yang anget dan enak" },
     { id: "call", label: "Ajak call / sleep call", waText: "mau ditemenin call sebentar, diam-diaman sambil rebahan aja juga gapapa" },
-    { id: "vn", label: "Kirim VN & dengerin cerita", waText: "pengen dikirimin VN lembut atau cerita sebentar soal perut yang lagi sakit hari ini" },
-    { id: "obat", label: "Kirimin koyo / pereda nyeri", waText: "perutnya lagi kram banget ayy, boleh tolong kirimin koyo hangat atau pereda nyeri ya" },
-    { id: "kangen", label: "Lagi kangen, nobar yuk", waText: "lagi kangen kamu banget nih, pengen nobar berdua dari jauh atau ngobrol pelan aja" }
+    { id: "cerita", label: "Mau cerita & diemongin", waText: "pengen cerita sama kamu nih ayy, dengerin & emongin aku bentar ya" },
+    { id: "obat", label: "Kirimin koyo / obat", waText: "perutnya lagi kram banget ayy, boleh tolong kirimin koyo anget atau obat ya" },
+    { id: "kangen", label: "Main puzzle bareng yuk", waText: "lagi kangen kamu banget nih ayy, temenin aku main puzzle bareng atau ngobrol santai sambil call yuk" }
   ]
 };

@@ -63,6 +63,8 @@ for (const rel of ["manifest.webmanifest", "vercel.json", "package.json"]) {
 // 3. Asset & vendor presence check
 const requiredAssets = [
   "assets/app-icon.svg",
+  "assets/apple-touch-icon.png",
+  "assets/icon-512.png",
   "assets/hero-lily-4k.jpg",
   "assets/yuwi-center.jpg",
   "assets/polaroid-left.jpg",

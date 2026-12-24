@@ -333,6 +333,102 @@
   }
 
   // =========================================================================
+  // 1C. Liquid Glass WhatsApp Handoff Sheet (Anti Popup-Block, Editable Preview)
+  // =========================================================================
+  const waSheetDialog = document.getElementById("wa-handoff-dialog");
+  const waSheetCloseBtn = document.getElementById("close-wa-sheet");
+  const waSheetTagEl = document.getElementById("wa-sheet-tag");
+  const waSheetTitleEl = document.getElementById("wa-sheet-title");
+  const waSheetSubEl = document.getElementById("wa-sheet-sub");
+  const waSheetTextarea = document.getElementById("wa-sheet-message");
+  const waSheetOpenLink = document.getElementById("wa-sheet-open-link");
+  const waSheetCopyBtn = document.getElementById("wa-sheet-copy-btn");
+  const waSheetNoteEl = document.getElementById("wa-sheet-note");
+
+  function buildWaUrl(num, text) {
+    const clean = String(num || "").replace(/\D/g, "");
+    if (!clean) return "";
+    return `https://wa.me/${clean}?text=${encodeURIComponent(text || "")}`;
+  }
+
+  function syncWaSheetHref() {
+    if (!waSheetOpenLink || !waSheetTextarea) return;
+    const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
+    const text = waSheetTextarea.value.trim();
+    if (cleanWa) {
+      waSheetOpenLink.href = buildWaUrl(cleanWa, text);
+      waSheetOpenLink.hidden = false;
+    } else {
+      waSheetOpenLink.hidden = true;
+    }
+  }
+
+  function openWhatsAppSheet({
+    tag = "",
+    title = "Pesan udah siap dikirim",
+    subtitle = "Langsung kirim aja, atau tambahin kata-kata dulu kalau sayang mau.",
+    message = ""
+  } = {}) {
+    const sender = (config.senderName || "Rasya").trim();
+    const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
+    if (!waSheetDialog || typeof waSheetDialog.showModal !== "function") {
+      const url = buildWaUrl(cleanWa, message);
+      if (url) window.open(url, "_blank", "noopener");
+      return;
+    }
+    if (waSheetTagEl) waSheetTagEl.textContent = tag || `Langsung ke WhatsApp ${sender}`;
+    if (waSheetTitleEl) waSheetTitleEl.textContent = title;
+    if (waSheetSubEl) waSheetSubEl.textContent = subtitle;
+    if (waSheetTextarea) waSheetTextarea.value = message;
+    if (waSheetCopyBtn) waSheetCopyBtn.textContent = "Salin pesan";
+    if (waSheetNoteEl) {
+      waSheetNoteEl.textContent = cleanWa
+        ? `Langsung kebuka di chat WhatsApp ${sender} ya, sayang.`
+        : `Nomor WA belum diatur — klik Salin pesan terus kirim manual ke ${sender} ya.`;
+    }
+    syncWaSheetHref();
+    if (!waSheetDialog.open) waSheetDialog.showModal();
+  }
+
+  if (waSheetTextarea) {
+    waSheetTextarea.addEventListener("input", syncWaSheetHref);
+  }
+  if (waSheetCloseBtn && waSheetDialog) {
+    waSheetCloseBtn.addEventListener("click", () => waSheetDialog.close());
+    waSheetDialog.addEventListener("click", (e) => {
+      if (e.target === waSheetDialog) waSheetDialog.close();
+    });
+  }
+  if (waSheetOpenLink && waSheetDialog) {
+    waSheetOpenLink.addEventListener("click", () => {
+      syncWaSheetHref();
+      playChime(659.25, 0.55, 0.022);
+      showToast(`Membuka WhatsApp ke ${config.senderName || "Rasya"}...`);
+      window.setTimeout(() => {
+        if (waSheetDialog.open) waSheetDialog.close();
+      }, 220);
+    });
+  }
+  if (waSheetCopyBtn && waSheetTextarea) {
+    waSheetCopyBtn.addEventListener("click", async () => {
+      const txt = waSheetTextarea.value.trim();
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        waSheetCopyBtn.textContent = "Udah kesalin ✓";
+        if (waSheetNoteEl) waSheetNoteEl.textContent = "Pesannya udah kesalin! Tinggal tempel di WA ya, ayy.";
+        showToast("Pesannya udah kesalin ya, ayy!");
+        window.setTimeout(() => {
+          if (waSheetCopyBtn) waSheetCopyBtn.textContent = "Salin pesan";
+        }, 2000);
+      } catch {
+        if (waSheetNoteEl) waSheetNoteEl.textContent = "Tekan & salin manual teks di kotak atas ya, sayang.";
+      }
+    });
+  }
+  window.AtelierWA = { openSheet: openWhatsAppSheet, buildUrl: buildWaUrl };
+
+  // =========================================================================
   // 2. Global Soft Drifting Petals & Tap-Anywhere Mini Stargazer Blooms
   // =========================================================================
   const fxCanvas = document.getElementById("fx-canvas");
@@ -554,7 +650,7 @@
       localMusicSleepBtn.classList.remove("is-active");
       localMusicSleepBtn.setAttribute("aria-pressed", "false");
     }
-    if (!silent) showToast("Timer tidur dimatikan ya, sayang.");
+    if (!silent) showToast("Timer tidurnya dimatiin ya, sayang.");
   }
 
   function setSleepTimer(minutes) {
@@ -571,7 +667,7 @@
       if (remMs <= 0) {
         stopLocalTrackAudio(false);
         clearSleepTimer(true);
-        showToast("Timer tidur selesai — istirahat yang nyenyak ya, sayangku.");
+        showToast("Lagunya udah aku matiin pelan-pelan — bobok yang nyenyak ya, sayangku.");
         return;
       }
       const remSec = Math.ceil(remMs / 1000);
@@ -586,7 +682,7 @@
     };
     tickSleep();
     sleepInterval = window.setInterval(tickSleep, 500);
-    showToast(`Timer tidur ${minutes} menit aktif — lagu bakal mengecil pelan-pelan ya, ayy.`);
+    showToast(`Oke ayy, ${minutes} menit lagi lagunya ngecil sendiri pas kamu bobok.`);
   }
 
   if (localMusicVolInput) {
@@ -721,7 +817,7 @@
         userSilencedMusic = false;
         const ok = await playLocalTrack();
         if (!ok) {
-          showToast("Ketuk sekali lagi buat mulai memutar lagu ya, sayang.");
+          showToast("Tap sekali lagi biar lagunya muter ya, sayang.");
         }
       } else {
         userSilencedMusic = true;
@@ -1046,7 +1142,7 @@
           vnPlayBtn.setAttribute("aria-pressed", "true");
           if (vnIcon) vnIcon.textContent = "❚❚";
         } catch {
-          showToast("Coba ketuk sekali lagi buat muter pesan suaranya ya, sayang.");
+          showToast("Coba tap sekali lagi ya, sayang.");
         }
       } else {
         vnAudio.pause();
@@ -1106,8 +1202,8 @@
     const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
     if (chatWaDirect) {
       if (cleanWa) {
-        const waMsg = `Halo sayang, aku lagi buka taman lily dari kamu nih...`;
-        chatWaDirect.href = `https://wa.me/${cleanWa}?text=${encodeURIComponent(waMsg)}`;
+        const waMsg = "Hai sayang 🌷 aku lagi buka web lily dari kamu nih, makasih ya ayy 🤍";
+        chatWaDirect.href = buildWaUrl(cleanWa, waMsg);
         chatWaDirect.hidden = false;
       } else {
         chatWaDirect.hidden = true;
@@ -1181,7 +1277,7 @@
         } else {
           syncLocalMusicUi(true);
         }
-        showToast("Lagu pengantar rebahan mulai diputar ya, sayang.");
+        showToast("Lagunya udah muter ya sayang, sini rebahan santai.");
       } else {
         loadSpotifyEmbedIfReady();
         setSoundState(true);
@@ -1206,8 +1302,42 @@
   const panelCatch = document.getElementById("game-catch");
   const panelBouquet = document.getElementById("game-bouquet");
   const panelPuzzle = document.getElementById("game-puzzle");
+  const roomGlassVeil = document.getElementById("room-glass-veil");
+
+  let veilTimer = null;
+  function triggerGlassVeil(subtle = false, dir = 1) {
+    if (!roomGlassVeil || prefersReducedMotion) return;
+    roomGlassVeil.style.setProperty("--veil-dir", String(dir >= 0 ? 1 : -1));
+    roomGlassVeil.classList.remove("is-sweeping", "is-subtle");
+    void roomGlassVeil.offsetWidth;
+    roomGlassVeil.classList.add(subtle ? "is-subtle" : "is-sweeping");
+    if (veilTimer) window.clearTimeout(veilTimer);
+    veilTimer = window.setTimeout(() => {
+      roomGlassVeil.classList.remove("is-sweeping", "is-subtle");
+      veilTimer = null;
+    }, subtle ? 460 : 560);
+  }
+
+  function triggerStageGlassRipple(el) {
+    if (!el || prefersReducedMotion) return;
+    el.classList.remove("is-glass-ripple");
+    void el.offsetWidth;
+    el.classList.add("is-glass-ripple");
+    window.setTimeout(() => el.classList.remove("is-glass-ripple"), 460);
+  }
+  window.AtelierGlass = { ripple: triggerStageGlassRipple, veil: triggerGlassVeil };
+
+  const GAME_ORDER = ["catch", "bouquet", "puzzle"];
+  let activeGameKey = "catch";
+  let gameAnimTimer = null;
 
   function switchGameTab(key) {
+    const prevIdx = GAME_ORDER.indexOf(activeGameKey);
+    const nextIdx = GAME_ORDER.indexOf(key);
+    const dir = nextIdx >= prevIdx ? 1 : -1;
+    const changed = key !== activeGameKey;
+    activeGameKey = key;
+
     gameTabs.forEach((b) => {
       const active = b.getAttribute("data-game") === key;
       b.classList.toggle("is-active", active);
@@ -1219,10 +1349,29 @@
     if (key !== "catch") catchGame?.stop();
     if (key !== "bouquet") bouquetStudio?.stop();
     if (key !== "puzzle") puzzleGame?.stop();
+
+    // Paint synchronously BEFORE first browser paint so opaque canvases NEVER flash black/blank!
+    if (key === "catch") catchGame?.resize();
+    else if (key === "bouquet") bouquetStudio?.resize();
+    else if (key === "puzzle") puzzleGame?.resize();
+
+    if (changed && !prefersReducedMotion) {
+      const targetPanel = key === "catch" ? panelCatch : key === "bouquet" ? panelBouquet : panelPuzzle;
+      [panelCatch, panelBouquet, panelPuzzle].forEach((el) => el?.classList.remove("is-glass-in"));
+      if (targetPanel) {
+        targetPanel.style.setProperty("--pane-dir", String(dir));
+        void targetPanel.offsetWidth;
+        targetPanel.classList.add("is-glass-in");
+        if (gameAnimTimer) window.clearTimeout(gameAnimTimer);
+        gameAnimTimer = window.setTimeout(() => {
+          targetPanel.classList.remove("is-glass-in");
+          gameAnimTimer = null;
+        }, 500);
+      }
+      triggerGlassVeil(true, dir);
+    }
+
     window.requestAnimationFrame(() => {
-      if (key === "catch") catchGame?.resize();
-      else if (key === "bouquet") bouquetStudio?.resize();
-      else if (key === "puzzle") puzzleGame?.resize();
       window.dispatchEvent(new CustomEvent("atelier-liquid-sync"));
     });
   }
@@ -1290,12 +1439,38 @@
     { passive: true }
   );
 
-  // Multi-Room Navigation
+  // Multi-Room Navigation with Directional Liquid Glass Cross-Dissolve
   const rooms = document.querySelectorAll(".room");
   const dockTabs = document.querySelectorAll(".dock-tab[data-room-target]");
+  const ROOM_ORDER = ["home", "play", "chat", "gifts", "care"];
+  let roomLeaveTimer = null;
+  let roomEnterTimer = null;
+
+  function clearRoomTransitions() {
+    if (roomLeaveTimer) {
+      window.clearTimeout(roomLeaveTimer);
+      roomLeaveTimer = null;
+    }
+    if (roomEnterTimer) {
+      window.clearTimeout(roomEnterTimer);
+      roomEnterTimer = null;
+    }
+    rooms.forEach((r) => r.classList.remove("is-leaving", "is-entering"));
+  }
 
   function switchRoom(roomKey) {
+    if (roomKey === activeRoom) return;
+    const prevKey = activeRoom;
+    const prevIdx = ROOM_ORDER.indexOf(prevKey);
+    const nextIdx = ROOM_ORDER.indexOf(roomKey);
+    const dir = nextIdx >= prevIdx ? 1 : -1;
+    const prevRoomEl = document.querySelector(`.room[data-room="${prevKey}"]`);
+    const nextRoomEl = document.querySelector(`.room[data-room="${roomKey}"]`);
+    const leaveTop = prevRoomEl ? prevRoomEl.offsetTop : 82;
+
+    clearRoomTransitions();
     activeRoom = roomKey;
+
     if (roomKey !== "play") {
       catchGame?.stop();
       bouquetStudio?.stop();
@@ -1312,6 +1487,7 @@
     if (musicDrawerOpen && window.innerWidth <= 600) {
       setMusicDrawerOpen(false);
     }
+
     rooms.forEach((r) => {
       const active = r.getAttribute("data-room") === roomKey;
       r.classList.toggle("is-active", active);
@@ -1322,19 +1498,42 @@
       if (active) tab.setAttribute("aria-current", "page");
       else tab.removeAttribute("aria-current");
     });
-    // Reset scroll immediately on room switch so mobile cards never tuck under the fixed header
+
+    // Reset scroll BEFORE capturing leaveTop so leaving room never jumps mid-fade!
+    const prevScroll = window.scrollY || document.documentElement.scrollTop || 0;
     window.scrollTo({ top: 0, behavior: "auto" });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
+
+    if (!prefersReducedMotion && prevRoomEl && nextRoomEl && prevRoomEl !== nextRoomEl) {
+      prevRoomEl.style.setProperty("--room-dir", String(dir));
+      prevRoomEl.style.setProperty("--leave-top", `${Math.max(0, leaveTop - prevScroll)}px`);
+      prevRoomEl.classList.add("is-leaving");
+
+      nextRoomEl.style.setProperty("--room-dir", String(dir));
+      void nextRoomEl.offsetWidth;
+      nextRoomEl.classList.add("is-entering");
+
+      triggerGlassVeil(false, dir);
+
+      roomLeaveTimer = window.setTimeout(() => {
+        prevRoomEl.classList.remove("is-leaving");
+        roomLeaveTimer = null;
+      }, 360);
+      roomEnterTimer = window.setTimeout(() => {
+        nextRoomEl.classList.remove("is-entering");
+        roomEnterTimer = null;
+      }, 560);
+    }
+
     spawnPetals(5);
     playChime(587.33, 0.75, 0.022);
 
     if (roomKey === "play") {
-      window.requestAnimationFrame(() => {
-        if (!panelCatch.hidden) catchGame?.resize();
-        if (!panelBouquet.hidden) bouquetStudio?.resize();
-        if (panelPuzzle && !panelPuzzle.hidden) puzzleGame?.resize();
-      });
+      // Paint synchronously BEFORE first browser paint so canvases never flash blank!
+      if (!panelCatch.hidden) catchGame?.resize();
+      if (!panelBouquet.hidden) bouquetStudio?.resize();
+      if (panelPuzzle && !panelPuzzle.hidden) puzzleGame?.resize();
     }
     if (roomKey === "gifts") {
       window.requestAnimationFrame(() => {
@@ -1366,22 +1565,22 @@
 
   const MOOD_RESPONSES = {
     kram: {
-      text: "Aduh kasihan banget sayang… tarik napas pelan bareng aku dulu sambil hangetin perutnya ya.",
-      cta: "Buka Napas & Peluk Jauh →",
+      text: "Sini-siniii kasian banget cantikkk acuuu… tarik napas pelan bareng aku dulu sambil hangetin perutnya ya, ndaa boleh ditahan sendiri.",
+      cta: "Sini aku peluk jauh →",
       room: "care"
     },
     manja: {
-      text: "Hari ini bebas manja sepuasnya buat princessskkuuuu! Coba puter roda manja atau gosok kuponnya deh.",
+      text: "Yey hari ini jadwalnya aku manjain princessskkuuuu full! Coba puter roda manja atau gosok kuponnya deh, tinggal klaim ke aku.",
       cta: "Buka Roda Manja →",
       room: "gifts"
     },
     mellow: {
-      text: "Nggak apa-apa banget kalau lagi mellow hari ini, ayy—sini cerita aja, aku selalu dengerin tayangggnyaaa acuuu.",
-      cta: "Ngobrol sama aku →",
+      text: "Gapapa banget kalau lagi pengen nangis, sini aku emongin ayy—cerita aja semua ke aku, aku dengerin terus.",
+      cta: "Sini cerita sama aku →",
       room: "chat"
     },
     main: {
-      text: "Sini santai dulu ya ayy—coba rangkai buket lily atau main puzzle di sini, cantik.",
+      text: "Sini santai dulu ya ayy—coba rangkai buket lily atau main puzzle biar lupa bentar sama sakit perutnya, cantik.",
       cta: "Buka Taman Main →",
       room: "play"
     }
@@ -1446,7 +1645,7 @@
     totalHugs += 1;
     store?.patch({ hugs: totalHugs });
     updateHugChip();
-    const lines = config.hugWhispers || ["Satu pelukan hangat buat tayangggnyaaa acuuu!"];
+    const lines = config.hugWhispers || ["Satu pelukan hangat buat tayangnyaaa acuuu!"];
     moodPills.forEach((p) => p.classList.remove("is-active"));
     showHomeWhisper(lines[hugWhisperIdx++ % lines.length]);
     spawnTapBloom(x, y);
@@ -1590,7 +1789,20 @@
     });
   }
 
-  // Free-text composer: NEVER fake a bot reply! Send her exact message straight to Rasya's real WhatsApp!
+  // Free-text composer: NEVER fake a bot reply! Opens polished Liquid Glass WA Handoff Sheet!
+  if (chatWaDirect) {
+    chatWaDirect.addEventListener("click", (e) => {
+      const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
+      if (!cleanWa) return;
+      e.preventDefault();
+      openWhatsAppSheet({
+        title: `Chat langsung ke ${config.senderName || "Rasya"}`,
+        subtitle: "Langsung kebuka di WA aku ya sayang — boleh tambahin apa aja juga.",
+        message: "Hai sayang 🌷 aku lagi buka web lily dari kamu nih, makasih ya ayy 🤍"
+      });
+    });
+  }
+
   if (chatComposerEl && chatFreeInputEl) {
     chatComposerEl.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1603,10 +1815,12 @@
 
       const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
       if (cleanWa) {
-        const waUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(text)}`;
-        appendChatBubble("Diteruskan ke WhatsApp Rasya · ketuk kalau belum kebuka ↗", "wa-sent", text);
-        window.open(waUrl, "_blank", "noopener");
-        showToast("Membuka WhatsApp ke Rasya...");
+        appendChatBubble("Siap masuk WA Rasya · tap buat buka lagi ↗", "wa-sent", text);
+        openWhatsAppSheet({
+          title: `Kirim pesan ke ${config.senderName || "Rasya"}`,
+          subtitle: "Pesan kamu udah siap, tinggal pencet tombol hijau di bawah ya sayang.",
+          message: text
+        });
       } else {
         appendChatBubble("Nomor WhatsApp belum diatur — hubungi Rasya langsung ya, sayang.", "him");
       }
@@ -1618,8 +1832,8 @@
     chatMessagesEl.innerHTML = "";
     if (forceFresh || !chatLog.length) {
       chatLog = [];
-      appendChatBubble("Hai sayang… gimana rasanya hari ini? Pelan-pelan aja ya ayy, nggak usah dipaksain kuat sendirian.", "him", "", true);
-      appendChatBubble("Kalau lagi pengen cerita atau butuh ditemenin, pencet aja pesan di bawah—atau ketik langsung biar masuk ke WhatsApp aku ya, tayangggnyaaa acuuu.", "him", "", true);
+      appendChatBubble("Hai sayang… gimana perutnya hari ini? Sini ndaa usah sok kuat sendirian ya, aku emongin dari sini ayy.", "him", "", true);
+      appendChatBubble("Kalau lagi pengen manja, cerita, atau butuh ditemenin, pencet aja pesan di bawah—atau ketik langsung biar masuk ke WA aku ya, tayangnyaaa acuuu.", "him", "", true);
     } else {
       chatLog.forEach((m) => appendChatBubble(m.text, m.who, m.waForwardText || "", false, m.ts || ""));
     }
@@ -1643,7 +1857,7 @@
     chatResetBtn.addEventListener("click", () => {
       if (chatBusy) return;
       initChat(true);
-      showToast("Obrolan dimulai ulang dari awal ya, sayang.");
+      showToast("Chat-nya udah diulang dari awal ya, ayy.");
     });
   }
 
@@ -1706,7 +1920,17 @@
     letters: document.getElementById("gift-pane-letters")
   };
 
+  const GIFT_ORDER = ["wheel", "coupons", "letters"];
+  let activeGiftKey = "wheel";
+  let giftAnimTimer = null;
+
   function switchGiftTab(key) {
+    const prevIdx = GIFT_ORDER.indexOf(activeGiftKey);
+    const nextIdx = GIFT_ORDER.indexOf(key);
+    const dir = nextIdx >= prevIdx ? 1 : -1;
+    const changed = key !== activeGiftKey;
+    activeGiftKey = key;
+
     giftTabs.forEach((b) => {
       const active = b.getAttribute("data-gift-tab") === key;
       b.classList.toggle("is-active", active);
@@ -1714,7 +1938,20 @@
     });
     Object.entries(giftPanes).forEach(([k, el]) => {
       el.hidden = k !== key;
+      el.classList.remove("is-glass-in");
     });
+    if (changed && !prefersReducedMotion && giftPanes[key]) {
+      const pane = giftPanes[key];
+      pane.style.setProperty("--pane-dir", String(dir));
+      void pane.offsetWidth;
+      pane.classList.add("is-glass-in");
+      if (giftAnimTimer) window.clearTimeout(giftAnimTimer);
+      giftAnimTimer = window.setTimeout(() => {
+        pane.classList.remove("is-glass-in");
+        giftAnimTimer = null;
+      }, 500);
+      triggerGlassVeil(true, dir);
+    }
     if (key === "wheel") window.requestAnimationFrame(drawSpinWheel);
     if (key === "coupons") window.requestAnimationFrame(initScratchFoilAll);
     window.dispatchEvent(new CustomEvent("atelier-liquid-sync", { detail: { roomSwitch: true } }));
@@ -1914,20 +2151,21 @@
     window.requestAnimationFrame(animateSpin);
   });
 
-  claimPrizeBtn.addEventListener("click", async () => {
+  claimPrizeBtn.addEventListener("click", () => {
     if (!latestWonPrize) return;
-    const msg = `Halo sayang, aku baru putar Roda Hadiah Atelier Lily terus dapet: ${latestWonPrize.label}! Mau klaim sekarang ya ayy.`;
-    const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
-    if (cleanWa) {
-      window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(msg);
-      wheelResultDesc.textContent = "Pesan klaim hadiah tersalin! Tinggal tempel di chat WhatsApp ya.";
-    } catch {
-      wheelResultDesc.textContent = msg;
-    }
+    const msg = [
+      "Hai sayang 🌷",
+      "Aku baru puter *Roda Manja* terus dapet:",
+      `✨ *${latestWonPrize.label}*`,
+      "",
+      "Mau klaim hadiahnya sekarang ya ayy 🤍"
+    ].join("\n");
+    openWhatsAppSheet({
+      tag: "Klaim Hadiah Roda Manja",
+      title: `Klaim: ${latestWonPrize.label}`,
+      subtitle: "Pesan klaim hadiah udah disiapin rapi — tinggal tap Lanjut ke WhatsApp ya, sayang!",
+      message: msg
+    });
   });
 
   // --- 3 Rose-Gold Scratch-Off Coupons (Crisp Retina DPR + Silky Brush + Quick Open) ---
@@ -1992,7 +2230,7 @@
         wrap.classList.add("is-revealed");
         scratchedSet.add(c.id);
         store?.patch({ scratchedCoupons: [...scratchedSet] });
-        showToast(`Kupon "${c.title}" berhasil kebuka!`);
+        showToast(`Yeay, kupon "${c.title}" udah kebuka, ayy!`);
         spawnPetals(16, cx, cy);
         playSparkleChord();
       };
@@ -2006,19 +2244,19 @@
       }
 
       const claimBtn = wrap.querySelector(".coupon-claim-btn");
-      claimBtn.addEventListener("click", async () => {
-        const msg = `Halo sayang, aku baru gosok ${c.label} (${c.title}) di Atelier Lily! Mau klaim sekarang ya ayy.`;
-        const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
-        if (cleanWa) {
-          window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-          return;
-        }
-        try {
-          await navigator.clipboard.writeText(msg);
-          claimBtn.textContent = "Tersalin ke clipboard!";
-        } catch {
-          claimBtn.textContent = "Buka WA untuk klaim";
-        }
+      claimBtn.addEventListener("click", () => {
+        const msg = [
+          "Hai sayang 🌷",
+          `Aku baru gosok *${c.label} — ${c.title}* nih!`,
+          "",
+          "Mau tuker kuponnya sekarang ya ayy 🤍"
+        ].join("\n");
+        openWhatsAppSheet({
+          tag: `Tukar ${c.label}`,
+          title: `Klaim: ${c.title}`,
+          subtitle: "Kupon udah siap dituker ke WhatsApp — boleh tambahin catatan kecil kalau mau ya, ayy.",
+          message: msg
+        });
       });
 
       const canvas = wrap.querySelector(".scratch-canvas");
@@ -2130,11 +2368,11 @@
     if (giftsDockBadge) giftsDockBadge.hidden = openedLetters.size >= total;
     if (homeLettersTitle && homeLettersSub) {
       if (openedLetters.size >= total && total > 0) {
-        homeLettersTitle.textContent = `Semua ${total} surat dari ${sender} sudah terbuka`;
-        homeLettersSub.textContent = "Ketuk buat baca lagi surat rahasia spesial buat sayang";
+        homeLettersTitle.textContent = `Semua ${total} surat dari ${sender} udah kebuka`;
+        homeLettersSub.textContent = "Tap buat baca lagi surat rahasia spesial buat kamu";
       } else {
-        homeLettersTitle.textContent = `Ada ${total} surat kecil dari ${sender} buat kamu`;
-        homeLettersSub.textContent = `${openedLetters.size}/${total} terbuka · ada surat rahasia di akhir`;
+        homeLettersTitle.textContent = `Ada ${total} surat kecil dari ${sender} buat manjain kamu`;
+        homeLettersSub.textContent = `${openedLetters.size}/${total} kebuka · di akhir ada surat rahasia buat kamu`;
       }
     }
     if (openedLetters.size >= total && total > 0 && config.secretLetter) {
@@ -2167,142 +2405,12 @@
         openedLetters.add(bud.id);
         store?.patch({ openedLetters: [...openedLetters] });
         renderEnvelopes();
-
-  // Save Secret Letter as a Luxury 1080x1350 Botanical Stationery Keepsake Card (HD PNG)
-  const saveSecretCardBtn = document.getElementById("save-secret-card-btn");
-
-  function wrapCanvasText(ctx, text, maxWidth) {
-    const words = String(text || "").split(/\s+/).filter(Boolean);
-    const lines = [];
-    let current = "";
-    for (const w of words) {
-      const test = current ? `${current} ${w}` : w;
-      if (ctx.measureText(test).width > maxWidth && current) {
-        lines.push(current);
-        current = w;
-      } else {
-        current = test;
-      }
-    }
-    if (current) lines.push(current);
-    return lines;
-  }
-
-  function exportSecretLetterCard() {
-    if (!config.secretLetter) return;
-    const W = 1080;
-    const H = 1350;
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
-    const g = c.getContext("2d");
-
-    // 1. Warm cream-blush luxury cotton-linen stationery backdrop
-    const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#fffdf9");
-    bg.addColorStop(0.52, "#fdf5f8");
-    bg.addColorStop(1, "#f8e8ef");
-    g.fillStyle = bg;
-    g.fillRect(0, 0, W, H);
-
-    // 2. Soft watercolor blush corner washes
-    const wash1 = g.createRadialGradient(170, 190, 20, 170, 190, 440);
-    wash1.addColorStop(0, "rgba(235, 168, 195, 0.24)");
-    wash1.addColorStop(1, "rgba(235, 168, 195, 0)");
-    g.fillStyle = wash1;
-    g.fillRect(0, 0, W, H);
-
-    const wash2 = g.createRadialGradient(W - 160, H - 200, 20, W - 160, H - 200, 460);
-    wash2.addColorStop(0, "rgba(223, 180, 118, 0.2)");
-    wash2.addColorStop(1, "rgba(223, 180, 118, 0)");
-    g.fillStyle = wash2;
-    g.fillRect(0, 0, W, H);
-
-    // 3. Double champagne-gold hairline frame
-    g.strokeStyle = "rgba(198, 151, 108, 0.55)";
-    g.lineWidth = 2.5;
-    g.strokeRect(52, 52, W - 104, H - 104);
-    g.strokeStyle = "rgba(198, 151, 108, 0.26)";
-    g.lineWidth = 1.5;
-    g.strokeRect(68, 68, W - 136, H - 136);
-
-    // 4. Delicate botanical Stargazer Lily centerpiece
-    if (window.LilyGames?.drawStargazerLily) {
-      window.LilyGames.drawStargazerLily(g, W / 2, 232, 74, 0.96, -0.1, false);
-      window.LilyGames.drawStargazerLily(g, W / 2 - 96, 252, 34, 0.55, -0.45, false);
-      window.LilyGames.drawStargazerLily(g, W / 2 + 96, 252, 34, 0.55, 0.45, false);
-    }
-
-    // 5. Eyebrow & ornamental gold hairline
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillStyle = "#b83d6e";
-    g.font = '600 22px "Plus Jakarta Sans", sans-serif';
-    g.fillText("ATELIER LILY PINK  ·  SURAT RAHASIA", W / 2, 368);
-
-    g.strokeStyle = "rgba(198, 151, 108, 0.52)";
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(W / 2 - 120, 404);
-    g.lineTo(W / 2 + 120, 404);
-    g.stroke();
-
-    // 6. Editorial display title
-    g.fillStyle = "#2c1521";
-    g.font = '500 54px "Fraunces", Georgia, serif';
-    const titleLines = wrapCanvasText(g, config.secretLetter.title, W - 220);
-    let y = 478;
-    titleLines.forEach((line) => {
-      g.fillText(line, W / 2, y);
-      y += 68;
-    });
-
-    // 7. Warm heartfelt body text
-    y += 30;
-    g.fillStyle = "#5b3b4c";
-    g.font = '400 32px "Plus Jakarta Sans", sans-serif';
-    const bodyLines = wrapCanvasText(g, config.secretLetter.body, W - 240);
-    bodyLines.forEach((line) => {
-      g.fillText(line, W / 2, y);
-      y += 54;
-    });
-
-    // 8. Signature & Indonesian date footer
-    const signY = Math.max(y + 84, H - 230);
-    g.strokeStyle = "rgba(198, 151, 108, 0.42)";
-    g.beginPath();
-    g.moveTo(W / 2 - 70, signY - 48);
-    g.lineTo(W / 2 + 70, signY - 48);
-    g.stroke();
-
-    const sender = config.senderName || "Rasya";
-    g.fillStyle = "#9b2c59";
-    g.font = 'italic 500 42px "Fraunces", Georgia, serif';
-    g.fillText(`Dengan sayang, ${sender}`, W / 2, signY);
-
-    const dateStr = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
-    g.fillStyle = "#8a6d7c";
-    g.font = '500 21px "Plus Jakarta Sans", sans-serif';
-    g.fillText(`Untuk ${(config.herName || "Sayangku")}  ·  ${dateStr}`, W / 2, signY + 56);
-
-    const link = document.createElement("a");
-    link.download = `surat-rahasia-dari-${sender.toLowerCase().replace(/\s+/g, "-")}.png`;
-    link.href = c.toDataURL("image/png");
-    link.click();
-    playSparkleChord();
-    spawnPetals(16);
-    showToast("Kartu surat rahasia udah tersimpan ke galerimu ya, sayang!");
-  }
-
-  if (saveSecretCardBtn) {
-    saveSecretCardBtn.addEventListener("click", exportSecretLetterCard);
-  }
         spawnPetals(10, e.clientX, e.clientY);
         playChime(440 + idx * 55, 1.05, 0.032);
         if (wasNew && openedLetters.size === (config.lilyBuds || []).length) {
           spawnPetals(22);
           playSparkleChord();
-          showToast("Semua 5 amplop terbuka — Surat Rahasia menunggumu!");
+          showToast("Semua 5 amplop kebuka — ada Surat Rahasia buat kamu!");
           store?.sendCareEvent("secret_letter_unlocked");
           window.setTimeout(() => {
             secretCard?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2382,11 +2490,12 @@
     }
 
     // 5. Eyebrow & ornamental gold hairline
+    const recipient = (config.recipientName || "Yuwi").trim();
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#b83d6e";
     g.font = '600 22px "Plus Jakarta Sans", sans-serif';
-    g.fillText("ATELIER LILY PINK  ·  SURAT RAHASIA", W / 2, 368);
+    g.fillText(`UNTUK ${recipient.toUpperCase()}  ·  SURAT RAHASIA`, W / 2, 368);
 
     g.strokeStyle = "rgba(198, 151, 108, 0.52)";
     g.lineWidth = 1.5;
@@ -2431,15 +2540,15 @@
     const dateStr = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
     g.fillStyle = "#8a6d7c";
     g.font = '500 21px "Plus Jakarta Sans", sans-serif';
-    g.fillText(`Untuk ${(config.herName || "Sayangku")}  ·  ${dateStr}`, W / 2, signY + 56);
+    g.fillText(`Untuk ${recipient}  ·  ${dateStr}`, W / 2, signY + 56);
 
     const link = document.createElement("a");
-    link.download = `surat-rahasia-dari-${sender.toLowerCase().replace(/\s+/g, "-")}.png`;
+    link.download = `surat-rahasia-untuk-${recipient.toLowerCase().replace(/\s+/g, "-")}.png`;
     link.href = c.toDataURL("image/png");
     link.click();
     playSparkleChord();
     spawnPetals(16);
-    showToast("Kartu surat rahasia udah tersimpan ke galerimu ya, sayang!");
+    showToast("Kartu surat rahasia udah kesimpan ke galeri kamu ya, sayang!");
   }
 
   if (saveSecretCardBtn) {
@@ -2457,7 +2566,7 @@
   const BREATHE_PHASES = [
     { key: "inhale", seconds: 4, cue: "Tarik napas pelan...", tone: 392 },
     { key: "hold", seconds: 2, cue: "Tahan sebentar...", tone: 440 },
-    { key: "exhale", seconds: 6, cue: "Hembuskan pelan, lepas tegangnya...", tone: 329.63 }
+    { key: "exhale", seconds: 6, cue: "Buang napas pelan-pelan, lepasin capeknya...", tone: 329.63 }
   ];
   let breathingActive = false;
   let breatheInt = null;
@@ -2471,7 +2580,7 @@
     breatheInt = null;
     breatheVisual.setAttribute("data-phase", "idle");
     breatheBtn.textContent = "Mulai napas";
-    breatheCue.textContent = bCycles > 0 ? "Semoga agak lebih lega ya!" : "Biar tegang di perut pelan-pelan reda.";
+    breatheCue.textContent = bCycles > 0 ? "Pinter banget sayang, semoga perutnya lebih lega ya!" : "Ikutin pelan-pelan bareng aku ya, biar perutnya enakan.";
     breatheTimer.textContent = bCycles > 0 ? `${bCycles} siklus selesai` : "12 detik / siklus";
   }
 
@@ -2603,7 +2712,7 @@
         const rect = hugPad.getBoundingClientRect();
         spawnPetals(18, rect.left + rect.width / 2, rect.top + rect.height / 2);
         playSparkleChord();
-        showToast("Pelukan 100% — tahan terus selama kamu mau rasain detak jantungnya ya, sayang.");
+        showToast("Pelukan 100% — tahan aja terus selama kamu masih pengen aku peluk ya, sayang.");
         store?.sendCareEvent("hug_complete");
       }
       // Keep running smoothly as long as her finger stays down (heartbeat & aura NEVER cut off early!)
@@ -2685,7 +2794,7 @@
     if (!m) return;
     crampTitle.textContent = m.title;
     crampMessage.textContent = m.message;
-    crampTip.textContent = `Saran kecil: ${m.tip}`;
+    crampTip.textContent = `Biar makin enakan: ${m.tip}`;
     crampPillsEl.querySelectorAll(".cramp-pill").forEach((p) => {
       p.setAttribute("aria-checked", String(Number(p.getAttribute("data-level")) === activeCramp));
     });
@@ -2705,7 +2814,7 @@
 
   function updateWaButtonLabel() {
     const count = selectedReqs.size;
-    sendWaBtn.textContent = count > 0 ? `Kirim ke WhatsApp aku (${count} pilihan)` : "Kirim ke WhatsApp aku";
+    sendWaBtn.textContent = count > 0 ? `Kirim ke WA aku (${count} pilihan)` : "Kirim ke WA aku";
   }
 
   (config.careRequests || []).forEach((req) => {
@@ -2729,30 +2838,33 @@
   });
   updateWaButtonLabel();
 
-  sendWaBtn.addEventListener("click", async (e) => {
+  sendWaBtn.addEventListener("click", (e) => {
     const crampObj = (config.crampLevels || []).find((c) => c.level === activeCramp);
     const picked = (config.careRequests || [])
       .filter((r) => selectedReqs.has(r.id))
-      .map((r) => `- ${r.waText}`);
+      .map((r) => `• ${r.waText}`);
     const custom = customWishInput.value.trim();
     if (!picked.length && !custom) {
-      requestFeedback.textContent = "Pilih minimal satu keinginan dulu ya sayang, atau tulis di kolom atas.";
+      requestFeedback.textContent = "Pencet dulu kamu lagi pengen apa ya sayang, atau tulis aja di kotak atas.";
       return;
     }
 
     const lines = [
-      `Halo sayang, aku lagi red day hari pertama nih.`,
-      crampObj ? `Kondisi perut: ${crampObj.label.toLowerCase()}.` : ""
-    ].filter(Boolean);
+      "Hai sayang, aku lagi red day nih 🌷",
+      ""
+    ];
+    if (crampObj) lines.push(`*Perut sekarang:* ${crampObj.label.toLowerCase()}`);
     if (picked.length) {
-      lines.push("Aku lagi pengen:");
+      lines.push("*Lagi pengen:*");
       lines.push(...picked);
     }
-    if (custom) lines.push(`Tambahan: ${custom}`);
+    if (custom) {
+      if (picked.length) lines.push("");
+      lines.push(`*Catatan kecil:* ${custom}`);
+    }
 
     const msg = lines.join("\n");
-    const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
-    const summaryLabel = [crampObj?.label, ...picked.map((p) => p.replace(/^- /, "")), custom]
+    const summaryLabel = [crampObj?.label, ...picked.map((p) => p.replace(/^• /, "")), custom]
       .filter(Boolean)
       .join(" · ")
       .slice(0, 140);
@@ -2760,44 +2872,39 @@
     spawnPetals(16, e.clientX, e.clientY);
     playSparkleChord();
 
-    if (cleanWa) {
-      requestFeedback.textContent = "Membuka WhatsApp dengan pesan siap kirim...";
-      window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(msg);
-      requestFeedback.textContent = "Pesannya tersalin! Tinggal tempel di WhatsApp (atau isi nomor WA kamu di ikon pengaturan kanan atas).";
-    } catch {
-      requestFeedback.textContent = msg;
-    }
+    requestFeedback.textContent = "Pesan udah siap — tinggal tap Lanjut ke WhatsApp ya, sayang.";
+    openWhatsAppSheet({
+      tag: "Pesan Manja Buat Rasya",
+      title: "Kirim ke WA aku",
+      subtitle: "Boleh tambahin apa aja dulu di bawah, terus langsung kirim ke aku ya ayy.",
+      message: msg
+    });
   });
 
-  // Soft Self-Care Check-in (Gentle Day-1 Comfort Prompts)
+  // Soft Self-Care Check-in (Gentle Red Day Comfort Prompts)
   const careCheckListEl = document.getElementById("care-check-list");
   const careCheckCountEl = document.getElementById("care-check-count");
   const careCheckNoteEl = document.getElementById("care-check-note");
   const CARE_CHECK_ITEMS = [
     {
       id: "water",
-      label: "Minum air hangat dikit-dikit",
-      praise: "Pinter banget sayang — air hangat bantu bikin perut lebih enakan."
+      label: "Mimik air anget dikit-dikit",
+      praise: "Pinter banget bayiiik kesayangan acuuu — air anget bantu bikin perut lebih enakan."
     },
     {
       id: "eat",
-      label: "Makan dikit biar perut nggak kosong",
-      praise: "Bagus banget ayy, yang penting ada yang hangat masuk ke perut hari ini."
+      label: "Maem dikit biar perut ndaa kosong",
+      praise: "Nah pinter banget ayy, yang penting ada yang anget masuk ke perut kamu hari ini."
     },
     {
       id: "warmth",
-      label: "Selimutan atau kompres hangat",
-      praise: "Nah gitu dong princessskkuuuu, nyaman-nyaman di selimut sambil rebahan ya."
+      label: "Selimutan atau kompres anget",
+      praise: "Gitu dong princessskkuuuu, gulung selimut anget-anget sambil rebahan ya."
     },
     {
       id: "rest",
-      label: "Rebahan santai tanpa mikirin kerjaan",
-      praise: "Hari ini kamu nggak wajib ngapa-ngapain kok, tayangggnyaaa acuuu — istirahat dulu yang penting."
+      label: "Rebahan manjaaa tanpa mikirin apa-apa",
+      praise: "Hari ini bayiiik ndaa wajib ngapa-ngapain kok, tayangnyaaa acuuu — bobok sama manjaaa dulu aja."
     }
   ];
   const checkedCareSet = new Set(Array.isArray(store?.getState()?.careChecks) ? store.getState().careChecks : []);
@@ -2830,11 +2937,11 @@
     if (careCheckCountEl) careCheckCountEl.textContent = `${checkedCareSet.size}/${CARE_CHECK_ITEMS.length}`;
     if (careCheckNoteEl) {
       if (checkedCareSet.size === CARE_CHECK_ITEMS.length) {
-        careCheckNoteEl.textContent = "Hebat banget princessskkuuuu udah jaga diri hari ini — aku bangga & sayang kamu banget, ayy!";
+        careCheckNoteEl.textContent = "Pinter banget princessskkuuuu udah jaga diri hari ini — aku bangga & sayang banget sama kamu, ayy!";
       } else if (latestPraise) {
         careCheckNoteEl.textContent = latestPraise;
       } else {
-        careCheckNoteEl.textContent = "Centang pelan-pelan yang udah sempat dilakukan aja ya ayy, nggak usah dipaksa.";
+        careCheckNoteEl.textContent = "Centang pelan-pelan yang udah sempet kamu lakuin aja ya ayy, ndaa usah dipaksain.";
       }
     }
   }
@@ -2931,37 +3038,151 @@
     container.classList.add("has-liquid-lens");
     container.prepend(lens);
 
-    let glideTimer = null;
+    const isPersistentDock = Boolean(opts.persistent);
+    const isDraggable = Boolean(opts.draggable);
+
+    // 60/120fps Damped Harmonic Spring state (zero CPU when settled!)
+    let initialized = false;
     let wasHidden = true;
-    const isPersistentDock = Boolean(opts.draggable);
+    let isDragging = false;
+    let rafId = null;
+    let lastTs = 0;
+
+    let x = 0, y = 0, w = 0, h = 0;
+    let vx = 0, vy = 0, vw = 0, vh = 0;
+    let tx = 0, ty = 0, tw = 0, th = 0;
+
+    function applyLens(sx = 1, sy = 1) {
+      lens.style.width = `${w.toFixed(2)}px`;
+      lens.style.height = `${h.toFixed(2)}px`;
+      lens.style.transform =
+        sx === 1 && sy === 1
+          ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`
+          : `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    }
+
+    function snapToTarget() {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      x = tx; y = ty; w = tw; h = th;
+      vx = 0; vy = 0; vw = 0; vh = 0;
+      lens.classList.remove("is-gliding");
+      applyLens(1, 1);
+    }
+
+    function stepSpring(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.032, Math.max(0.004, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      const k = isDragging ? 640 : 250;
+      const c = isDragging ? 34 : 21;
+
+      const ax = (tx - x) * k - vx * c;
+      const ay = (ty - y) * k - vy * c;
+      const aw = (tw - w) * k - vw * c;
+      const ah = (th - h) * k - vh * c;
+
+      vx += ax * dt;
+      vy += ay * dt;
+      vw += aw * dt;
+      vh += ah * dt;
+
+      x += vx * dt;
+      y += vy * dt;
+      w = Math.max(8, w + vw * dt);
+      h = Math.max(8, h + vh * dt);
+
+      const speedX = Math.abs(vx);
+      let sx = 1;
+      let sy = 1;
+      if (!prefersReducedMotion) {
+        if (isDragging) {
+          const dynStretch = 1 + Math.min(0.14, speedX * 0.00018);
+          sx = 1.07 * dynStretch;
+          sy = 1.07 / Math.sqrt(1 + Math.min(0.10, speedX * 0.00014));
+        } else {
+          sx = 1 + Math.min(0.18, speedX * 0.00024);
+          sy = 1 / Math.sqrt(sx);
+        }
+      }
+
+      const settled =
+        !isDragging &&
+        Math.abs(tx - x) < 0.15 &&
+        Math.abs(ty - y) < 0.15 &&
+        Math.abs(tw - w) < 0.15 &&
+        Math.abs(th - h) < 0.15 &&
+        speedX < 1.2 &&
+        Math.abs(vw) < 1.2;
+
+      if (settled) {
+        snapToTarget();
+        return;
+      }
+
+      applyLens(sx, sy);
+      rafId = window.requestAnimationFrame(stepSpring);
+    }
+
+    function wakeSpring() {
+      if (prefersReducedMotion && !isDragging) {
+        snapToTarget();
+        return;
+      }
+      if (rafId === null) {
+        lastTs = 0;
+        rafId = window.requestAnimationFrame(stepSpring);
+      }
+    }
 
     function sync(instant = false) {
+      if (isDragging) return;
       const active = container.querySelector(`${itemSelector}.is-active`);
       if (!active || container.offsetWidth < 10 || active.offsetWidth < 4 || active.offsetHeight < 4) {
         lens.style.opacity = "0";
         wasHidden = true;
         return;
       }
-      const shouldSnap = instant || wasHidden;
+
+      tx = active.offsetLeft;
+      ty = active.offsetTop;
+      tw = active.offsetWidth;
+      th = active.offsetHeight;
+
+      const shouldSnap = instant || wasHidden || !initialized || prefersReducedMotion;
+      initialized = true;
       wasHidden = false;
       lens.style.opacity = "1";
+
       if (shouldSnap) {
-        lens.classList.remove("is-gliding");
-        lens.classList.add("is-instant");
+        snapToTarget();
       } else {
-        lens.classList.remove("is-instant");
-        lens.classList.add("is-gliding");
-        if (glideTimer) window.clearTimeout(glideTimer);
-        glideTimer = window.setTimeout(() => lens.classList.remove("is-gliding"), 380);
-      }
-      lens.style.width = `${active.offsetWidth}px`;
-      lens.style.height = `${active.offsetHeight}px`;
-      lens.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
-      if (shouldSnap) {
-        void lens.offsetWidth;
-        lens.classList.remove("is-instant");
+        const dist = Math.hypot(tx - x, ty - y);
+        if (dist > 1) lens.classList.add("is-gliding");
+        wakeSpring();
       }
     }
+
+    // Specular caustic light reflection follows pointer smoothly across the glass bar
+    container.addEventListener(
+      "pointermove",
+      (e) => {
+        const rect = container.getBoundingClientRect();
+        if (rect.width < 10) return;
+        const lx = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        const ly = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+        container.style.setProperty("--lg-x", `${lx.toFixed(1)}px`);
+        container.style.setProperty("--lg-y", `${ly.toFixed(1)}px`);
+        container.style.setProperty("--lg-sheen", "1");
+      },
+      { passive: true }
+    );
+    container.addEventListener("pointerleave", () => {
+      container.style.setProperty("--lg-sheen", "0");
+    });
 
     container.addEventListener("click", () => {
       window.requestAnimationFrame(() => sync(false));
@@ -2971,34 +3192,129 @@
       ro.observe(container);
     }
 
-    // Interactive drag-to-slide on the floating bottom dock (like iOS 26 Liquid Glass!)
-    if (opts.draggable) {
-      let draggingDock = false;
+    // Continuous 1:1 Finger-Following iOS 26 Liquid Glass Droplet Drag!
+    if (isDraggable) {
+      let pointerDown = false;
+      let dragPointerId = null;
       let startX = 0;
+      let startY = 0;
+      let hoveredTab = null;
+      let suppressNextClick = false;
+
+      container.addEventListener(
+        "click",
+        (e) => {
+          if (suppressNextClick && e.isTrusted) {
+            suppressNextClick = false;
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        },
+        true
+      );
+
       container.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
-        draggingDock = true;
+        pointerDown = true;
+        dragPointerId = e.pointerId;
         startX = e.clientX;
+        startY = e.clientY;
+        hoveredTab = null;
       });
+
       window.addEventListener("pointermove", (e) => {
-        if (!draggingDock) return;
-        if (Math.abs(e.clientX - startX) < 12) return;
-        const tabs = [...container.querySelectorAll(itemSelector)];
-        for (const tab of tabs) {
-          const r = tab.getBoundingClientRect();
-          if (e.clientX >= r.left && e.clientX <= r.right) {
-            if (!tab.classList.contains("is-active")) {
-              tab.click();
-            }
-            break;
+        if (!pointerDown || e.pointerId !== dragPointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (!isDragging) {
+          if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 0.85) return;
+          isDragging = true;
+          lens.classList.add("is-dragging", "is-gliding");
+          try {
+            container.setPointerCapture?.(e.pointerId);
+          } catch {
+            // Ignore
           }
         }
+
+        const tabs = [...container.querySelectorAll(itemSelector)];
+        if (!tabs.length) return;
+        const rect = container.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+
+        // Find nearest tab under finger for liquid width morphing & micro-haptic tick
+        let bestTab = tabs[0];
+        let bestDist = Infinity;
+        for (let i = 0; i < tabs.length; i++) {
+          const t = tabs[i];
+          const center = t.offsetLeft + t.offsetWidth * 0.5;
+          const d = Math.abs(localX - center);
+          if (d < bestDist) {
+            bestDist = d;
+            bestTab = t;
+          }
+        }
+
+        if (bestTab !== hoveredTab) {
+          if (hoveredTab) hoveredTab.classList.remove("is-drag-hover");
+          hoveredTab = bestTab;
+          hoveredTab.classList.add("is-drag-hover");
+          gentleVibrate(6);
+        }
+
+        const first = tabs[0];
+        const last = tabs[tabs.length - 1];
+        const minLeft = first.offsetLeft;
+        const maxLeft = last.offsetLeft + last.offsetWidth - bestTab.offsetWidth;
+        const rawLeft = localX - bestTab.offsetWidth * 0.5;
+
+        // Elastic 22% rubber-band past bar edges like real iOS 26 Liquid Glass!
+        let nextLeft = rawLeft;
+        if (rawLeft < minLeft) nextLeft = minLeft + (rawLeft - minLeft) * 0.22;
+        else if (rawLeft > maxLeft) nextLeft = maxLeft + (rawLeft - maxLeft) * 0.22;
+
+        tx = nextLeft;
+        ty = bestTab.offsetTop;
+        tw = bestTab.offsetWidth;
+        th = bestTab.offsetHeight;
+        lens.style.opacity = "1";
+        container.style.setProperty("--lg-x", `${Math.max(0, Math.min(rect.width, localX)).toFixed(1)}px`);
+        container.style.setProperty("--lg-y", `${(rect.height * 0.5).toFixed(1)}px`);
+        container.style.setProperty("--lg-sheen", "1");
+        wakeSpring();
       });
-      const stopDockDrag = () => {
-        draggingDock = false;
+
+      const stopDrag = (e) => {
+        if (!pointerDown || (e && dragPointerId !== null && e.pointerId !== dragPointerId)) return;
+        pointerDown = false;
+        dragPointerId = null;
+
+        if (!isDragging) return;
+        isDragging = false;
+        lens.classList.remove("is-dragging");
+        container.style.setProperty("--lg-sheen", "0");
+
+        const targetTab = hoveredTab;
+        if (hoveredTab) {
+          hoveredTab.classList.remove("is-drag-hover");
+          hoveredTab = null;
+        }
+
+        suppressNextClick = true;
+        window.setTimeout(() => {
+          suppressNextClick = false;
+        }, 60);
+
+        if (targetTab && !targetTab.classList.contains("is-active")) {
+          targetTab.click();
+        } else {
+          sync(false);
+        }
       };
-      window.addEventListener("pointerup", stopDockDrag);
-      window.addEventListener("pointercancel", stopDockDrag);
+
+      window.addEventListener("pointerup", stopDrag);
+      window.addEventListener("pointercancel", stopDrag);
     }
 
     const ctrl = { sync, isPersistentDock };
@@ -3007,11 +3323,11 @@
     return ctrl;
   }
 
-  attachLiquidGlassBar(document.querySelector(".room-dock"), ".dock-tab", { draggable: true });
-  document.querySelectorAll(".seg-switch").forEach((el) => attachLiquidGlassBar(el, ".seg-btn"));
-  attachLiquidGlassBar(document.querySelector(".studio-mode-bar"), ".mode-pill");
-  attachLiquidGlassBar(document.querySelector(".studio-cam-bar"), ".cam-pill", { frosted: true });
-  attachLiquidGlassBar(document.querySelector(".tray-filter-group"), ".tray-filter-pill");
+  attachLiquidGlassBar(document.querySelector(".room-dock"), ".dock-tab", { draggable: true, persistent: true });
+  document.querySelectorAll(".seg-switch").forEach((el) => attachLiquidGlassBar(el, ".seg-btn", { draggable: true }));
+  attachLiquidGlassBar(document.querySelector(".studio-mode-bar"), ".mode-pill", { draggable: true });
+  attachLiquidGlassBar(document.querySelector(".studio-cam-bar"), ".cam-pill", { frosted: true, draggable: true });
+  attachLiquidGlassBar(document.querySelector(".tray-filter-group"), ".tray-filter-pill", { draggable: true });
 
   let settleLiquidTimer = null;
   function syncAllLiquidBars(instant = false, roomSwitch = false) {

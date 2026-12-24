@@ -309,6 +309,9 @@
     const STORAGE_BEST = "atelier_lily_catch_best_v3";
     const canvas = document.getElementById("catch-canvas");
     const ctx = canvas.getContext("2d", { alpha: false });
+    // Pre-fill opaque canvas with soft blush immediately so it is NEVER black before first resize!
+    ctx.fillStyle = document.body.classList.contains("is-dim") ? "#1c1018" : "#faf0f4";
+    ctx.fillRect(0, 0, canvas.width || 300, canvas.height || 150);
     const bgCache = document.createElement("canvas");
     const bgCtx = bgCache.getContext("2d", { alpha: false });
     let bgCacheBuilt = false;
@@ -783,15 +786,15 @@
       }
       updateHud();
 
-      let rank = "Penjaga Kelopak Lembut";
-      if (score >= 700) rank = "Ratu Atelier Lily · Princessku";
-      else if (score >= 400) rank = "Kolektor Stargazer · Sayangku";
+      let rank = "Sayangku Paling Lucu";
+      if (score >= 700) rank = "Ratu Lily · Princessskkuuuu";
+      else if (score >= 400) rank = "Jagoan Lily · Cantikku";
 
       rankTagEl.textContent = isNewBest ? `Rekor Baru · ${rank}` : rank;
-      endTitleEl.textContent = reason === "time" ? "Waktu Habis — Keren Banget Ayy!" : "Istirahat Sebentar Ya Sayang";
+      endTitleEl.textContent = reason === "time" ? "Selesai — Jago Banget Ayy!" : "Istirahat Dulu Ya Sayang";
       endNoteEl.textContent =
         reason === "time"
-          ? `Keren banget tayangggnyaaa acuuu, dapet ${liliesCaught} bunga lily dalam 60 detik!`
+          ? `Keren banget tayangnyaaa acuuu, dapet ${liliesCaught} bunga lily dalam 60 detik!`
           : "Awan kramnya emang nyebelin ya sayang, tapi princessskkuuuu tetep jago kok! Mau coba lagi?";
 
       resScoreEl.textContent = String(score);
@@ -837,11 +840,11 @@
 
       renderHearts();
       updateHud(true);
-      showWaveBanner("Gelombang 1 · Taman Pagi", "Tangkap Stargazer Lily & jaga combo!");
+      showWaveBanner("Ronde 1 · Taman Lily", "Tangkap lily pink-nya ya, sayang!");
       pauseBtn.hidden = false;
       pauseBtn.textContent = "Jeda";
       overlayEl.classList.add("is-hidden");
-      msgEl.textContent = "Geser keranjang untuk tangkap lily & coklat hangat — hindari awan kram!";
+      msgEl.textContent = "Geser keranjangnya buat tangkap lily sama coklat hangat, hindarin awan kram ya ayy!";
       hooks.onTone?.(523.25, 0.5, 0.03);
       rafId = window.requestAnimationFrame(loop);
     }
@@ -850,10 +853,14 @@
       const mult = getMultiplier();
       const fever = mult >= 3;
       const basketY = H - 46;
+      const isDim = document.body.classList.contains("is-dim");
 
       ctx.save();
       if (shakeTimer > 0) {
-        const amp = (shakeTimer / 0.22) * 7;
+        // Fill full canvas BEFORE shake translate so opaque edges NEVER flash black bars!
+        ctx.fillStyle = isDim ? "#1c1018" : "#fae9f0";
+        ctx.fillRect(0, 0, W, H);
+        const amp = (shakeTimer / 0.22) * 4.5;
         ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
       }
 
@@ -959,11 +966,11 @@
       // Escalate waves smoothly
       if (currentWave === 1 && timeLeft <= 38) {
         currentWave = 2;
-        showWaveBanner("Gelombang 2 · Hujan Kelopak", "Tempo naik — rangkai combo x3!");
+        showWaveBanner("Ronde 2 · Hujan Lily", "Makin seru — rangkai combo x3 ya, ayy!");
         hooks.onChord?.();
       } else if (currentWave === 2 && timeLeft <= 18) {
         currentWave = 3;
-        showWaveBanner("Gelombang 3 · Golden Bloom!", "Lily Emas bermunculan — kejar skor tertinggi!");
+        showWaveBanner("Ronde 3 · Lily Emas!", "Lily emasnya keluar semua — tangkap ya, cantik!");
         hooks.onChord?.();
       }
 
@@ -1024,7 +1031,7 @@
               shieldActive = false;
               spawnBurst(drawX, basketY - 14, "#dfb476", 16);
               popups.push({ x: drawX, y: basketY - 28, text: "Perisai Menahan!", color: "#9b6d31", age: 0 });
-              msgEl.textContent = "Bantal hangat menahan awan kram!";
+              msgEl.textContent = "Aman ayy! Bantal hangatnya nahan awan kram.";
               hooks.onTone?.(392, 0.4, 0.03);
             } else {
               hearts = Math.max(0, hearts - 1);
@@ -1061,7 +1068,7 @@
               liliesCaught += 1;
               burstCol = "#dfb476";
               label = `+${pts} Lily Emas!`;
-              msgEl.textContent = "Dapat Lily Emas langka! Skor melesat!";
+              msgEl.textContent = "Yeay dapet Lily Emas! Keren banget sayang!";
               hooks.onChord?.();
             } else if (it.kind === "choco") {
               pts = 20 * mNow;
@@ -1080,7 +1087,7 @@
               shieldActive = true;
               burstCol = "#e59ab8";
               label = "Perisai Hangat Aktif!";
-              msgEl.textContent = "Perisai hangat aktif — aman dari 1 awan kram.";
+              msgEl.textContent = "Perisai bantal hangat aktif — aman dari 1 awan kram ya ayy.";
               hooks.onChord?.();
             }
 
@@ -1174,7 +1181,7 @@
       keys.left = false;
       keys.right = false;
       pauseBtn.textContent = paused ? "Lanjut" : "Jeda";
-      msgEl.textContent = paused ? "Jeda sebentar — sentuh layar atau klik Lanjut buat terusin ya." : "Lanjut tangkap kelopak lily, ayy!";
+      msgEl.textContent = paused ? "Istirahat bentar — tap layar atau pencet Lanjut buat main lagi ya, sayang." : "Lanjut tangkap lily-nya ya, ayy!";
       if (paused) {
         cancelLoop();
         renderCurrentFrame();

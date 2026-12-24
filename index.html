@@ -7,15 +7,21 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Atelier Lily" />
+  <meta name="apple-mobile-web-app-title" content="Dear Yuwi" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="assets/app-icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <meta name="description" content="Taman kecil bunga Stargazer lily pink khusus buat Yuwi — ada buket lily, puzzle kenangan, roda manja, sama surat kecil dari Rasya." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dearyuwi.vercel.app/" />
+  <meta property="og:site_name" content="Dear Yuwi" />
   <meta property="og:title" content="Untuk Yuwi — by Rasya" />
   <meta property="og:description" content="Dibuat khusus buat Yuwi: taman kecil bunga Stargazer lily pink, buket yang bisa dirangkai sendiri, puzzle kenangan, roda manja, sama surat kecil dari Rasya." />
-  <meta property="og:image" content="assets/hero-lily-4k.jpg" />
+  <meta property="og:image" content="https://dearyuwi.vercel.app/assets/hero-lily-4k.jpg" />
+  <meta property="og:image:alt" content="Bunga Stargazer lily pink lembut khusus buat Yuwi" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Untuk Yuwi — by Rasya" />
+  <meta name="twitter:description" content="Taman kecil bunga Stargazer lily pink khusus buat Yuwi — by Rasya." />
+  <meta name="twitter:image" content="https://dearyuwi.vercel.app/assets/hero-lily-4k.jpg" />
   <link
     rel="icon"
     type="image/svg+xml"
@@ -29,7 +35,7 @@
     rel="stylesheet"
   />
   <link rel="preload" as="image" href="assets/hero-lily-4k.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=81" />
+  <link rel="stylesheet" href="styles.css?v=93" />
   <script type="importmap">
     {
       "imports": {
@@ -53,6 +59,9 @@
   <!-- Warm Rose-Gold Heartbeat Screen Aura for Long-Distance Hug -->
   <div id="hug-warmth-aura" class="hug-warmth-aura" aria-hidden="true"></div>
 
+  <!-- Translucent Liquid Glass Dissolve Veil for Smooth Room & Tab Transitions -->
+  <div id="room-glass-veil" class="room-glass-veil" aria-hidden="true"></div>
+
   <!-- Opening Atelier Invitation Curtain -->
   <div id="opening-cover" class="opening-cover" role="dialog" aria-modal="true" aria-labelledby="cover-title">
     <div class="cover-card">
@@ -67,13 +76,13 @@
         <img src="assets/hero-lily-4k.jpg" alt="" />
       </div>
       <p class="cover-for" id="cover-for">Untuk Princessskkuuuu</p>
-      <h1 class="cover-title" id="cover-title">Sekebun lily pink buat tayangggnyaaa acuuu</h1>
+      <h1 class="cover-title" id="cover-title">Sini-siniii tayangnyaaa acuuu, ada sekebun lily pink buat kamu</h1>
       <p class="cover-lead" id="cover-lead">
-        Hari pertama pasti nggak enak banget ya rasanya, sayang? Maaf ya aku belum bisa langsung ada di sebelah kamu hari ini. Sini rebahan santai aja ayy—aku bikinin tempat kecil penuh bunga lily kesukaan kamu, ada buket yang bisa dirangkai sendiri, puzzle, hadiah manja, sama beberapa surat kecil dari aku.
+        Lagi red day ya, tayang? Kasian banget princessskkuuuu pasti perutnya lagi ndaa enak… sini rebahan dulu ayy, ndaa usah mikirin apa-apa ya. Maaf ya acuuu belum bisa langsung ngelus perut kamu dari deket, jadi aku bikinin tempat kecil ini buat nemenin &amp; manjain bayiiik dari sini.
       </p>
       <div class="cover-actions">
         <button type="button" id="open-world-btn" class="btn-dream">
-          Masuk ke taman lily
+          Sini masuk, sayang
         </button>
         <button type="button" id="open-silent-btn" class="btn-ghost-link">
           Masuk tanpa suara
@@ -163,18 +172,18 @@
               </svg>
             </span>
             <span class="home-letters-text">
-              <strong id="home-letters-title">Ada 5 surat kecil dari Rasya buat kamu</strong>
-              <small id="home-letters-sub">0/5 terbuka · ada surat rahasia di akhir</small>
+              <strong id="home-letters-title">Ada 5 surat kecil dari Rasya buat manjain kamu</strong>
+              <small id="home-letters-sub">0/5 kebuka · di akhir ada surat rahasia buat kamu</small>
             </span>
             <span class="home-letters-arrow" aria-hidden="true">→</span>
           </button>
         </div>
 
         <div class="home-copy">
-          <p class="cute-tag">Bunga kesukaan tayangggnyaaa acuuu udah mekar</p>
-          <h1 class="display-title" id="home-title">Pelan-pelan aja hari ini ya ayy, aku temenin dari sini.</h1>
+          <p class="cute-tag">Bunga kesukaan tayangnyaaa acuuu sudaaa mekarrr</p>
+          <h1 class="display-title" id="home-title">Sini manjaaa dulu ya ayy, hari ini biar acuuu yang jagain kamu.</h1>
           <p class="body-copy">
-            Walau lagi jauh, kamu nggak sendirian kok sayang. Istirahat aja senyaman kamu—mau rangkai buket lily, main puzzle, puter roda manja, atau baca surat-surat kecil dari aku, semuanya udah aku siapin di sini.
+            Walau sekarang lagi jauh, kamu tetep bayiiik kesayangan aku yang paling harus dimanjain kok, sayang. Rebahan aja senyaman kamu—mau peluk jauh, rangkai buket lily, main puzzle, puter roda manja, atau baca surat kecil dari aku, semuanya udah aku siapin khusus buat kamu.
           </p>
 
           <div class="hug-tap-box">
@@ -194,12 +203,12 @@
           </div>
 
           <div class="mood-checkin" role="group" aria-label="Pilih mood kamu sekarang">
-            <span class="mood-checkin-label">Lagi ngerasa gimana, sayang?</span>
+            <span class="mood-checkin-label">Sayang lagi ngerasa gimana sekarang?</span>
             <div class="mood-pills" id="mood-pills">
-              <button type="button" class="mood-pill" data-mood="kram">Lagi kram</button>
+              <button type="button" class="mood-pill" data-mood="kram">Lagi kram banget</button>
               <button type="button" class="mood-pill" data-mood="manja">Pengen dimanja</button>
-              <button type="button" class="mood-pill" data-mood="mellow">Sensitif / mellow</button>
-              <button type="button" class="mood-pill" data-mood="main">Pengen main</button>
+              <button type="button" class="mood-pill" data-mood="mellow">Pengen nangis</button>
+              <button type="button" class="mood-pill" data-mood="main">Bosen, pengen main</button>
             </div>
           </div>
 
@@ -212,7 +221,7 @@
                   <circle cx="6" cy="18" r="3"></circle>
                   <circle cx="18" cy="16" r="3"></circle>
                 </svg>
-                Lagu pengantar rebahan
+                Lagu buat nemenin kamu rebahan
               </span>
               <a
                 id="spotify-open-link"
@@ -227,21 +236,6 @@
             <div class="home-music-row">
               <div class="spotify-track-pills" id="spotify-track-pills" role="tablist" aria-label="Pilih lagu Spotify"></div>
               <button type="button" id="home-open-music-btn" class="home-music-play-btn">Putar lagu</button>
-            </div>
-          </div>
-
-          <!-- Optional Voice Note from Rasya (auto-visible when config.voiceNoteUrl is provided) -->
-          <div class="voice-note-card" id="voice-note-card" hidden>
-            <button type="button" id="vn-play-btn" class="vn-play-btn" aria-label="Putar pesan suara dari Rasya" aria-pressed="false">
-              <span class="vn-icon" id="vn-icon" aria-hidden="true">▶</span>
-            </button>
-            <div class="vn-meta">
-              <strong id="vn-title">Dengerin suara aku sebentar ya, sayang</strong>
-              <small id="vn-caption">Pesan singkat dari Rasya buat nemenin hari pertamamu.</small>
-              <div class="vn-progress-row">
-                <div class="vn-track"><i id="vn-progress-fill"></i></div>
-                <span class="vn-time" id="vn-time">00:00</span>
-              </div>
             </div>
           </div>
         </div>
@@ -293,10 +287,10 @@
             <!-- Start / Result Arcade Overlay -->
             <div class="game-overlay" id="catch-overlay">
               <div class="game-overlay-card" id="catch-start-card">
-                <p class="cute-tag">Permainan 60 Detik</p>
-                <h3>Tangkap Kelopak &amp; Kehangatan</h3>
+                <p class="cute-tag">Main 60 Detik</p>
+                <h3>Tangkap Lily &amp; Yang Hangat</h3>
                 <p class="overlay-desc">
-                  Geser keranjangnya buat tangkap bunga lily sama yang hangat-hangat buat hari pertama kamu, sayang.
+                  Geser keranjangnya buat tangkap bunga lily sama yang hangat-hangat buat nemenin red day kamu, sayang.
                 </p>
                 <div class="item-legend">
                   <div class="legend-item">
@@ -324,9 +318,9 @@
               </div>
 
               <div class="game-overlay-card" id="catch-end-card" hidden>
-                <p class="cute-tag" id="catch-rank-tag">Penjaga Taman Lily</p>
-                <h3 id="catch-end-title">Ronde Selesai!</h3>
-                <p class="overlay-desc" id="catch-end-note">Mood tayangggnyaaa acuuu naik drastis hari ini.</p>
+                <p class="cute-tag" id="catch-rank-tag">Sayangku Paling Jago</p>
+                <h3 id="catch-end-title">Selesai!</h3>
+                <p class="overlay-desc" id="catch-end-note">Semoga mood tayangnyaaa acuuu makin bagus ya hari ini.</p>
                 <div class="result-stats">
                   <div class="res-box"><span id="res-score">0</span><small>Skor Akhir</small></div>
                   <div class="res-box"><span id="res-combo">x1</span><small>Combo Terbaik</small></div>
@@ -339,7 +333,7 @@
               </div>
             </div>
           </div>
-          <p class="arcade-tip" id="catch-msg">Geser keranjang di area taman atau pakai tombol panah ← / → di keyboard.</p>
+          <p class="arcade-tip" id="catch-msg">Geser keranjangnya ya sayang, atau pakai panah ← / → kalau di laptop.</p>
         </div>
 
         <!-- Mini-Game B: Atelier Buket Lily 3D (Blender 3D Models + 360 Orbit + Interactive Florist Studio) -->
@@ -501,8 +495,8 @@
 
               <div class="game-overlay is-hidden" id="puzzle-win-overlay">
                 <div class="game-overlay-card puzzle-win-card">
-                  <p class="cute-tag">Semua keping pas!</p>
-                  <h3 id="puzzle-win-title">Puzzle Selesai!</h3>
+                  <p class="cute-tag">Yeay, selesai!</p>
+                  <h3 id="puzzle-win-title">Jago banget sih cantik!</h3>
                   <p class="overlay-desc" id="puzzle-win-note">Selesai! Princessskkuuuu emang paling gemes sekaligus paling jago.</p>
                   <div class="result-stats puzzle-win-stats">
                     <div class="res-box"><span id="puzzle-win-time">00:00</span><small>Waktu</small></div>
@@ -591,7 +585,10 @@
             <div class="chat-top-actions">
               <button type="button" id="chat-reset-btn" class="chat-reset-btn" title="Mulai ulang obrolan" aria-label="Mulai ulang obrolan">Ulangi</button>
               <a id="chat-wa-direct" class="chat-wa-pill" href="https://wa.me/6282181828573" target="_blank" rel="noopener">
-                Chat di WA ↗
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.72-.16 1.4z"/>
+                </svg>
+                <span>Chat WA</span>
               </a>
             </div>
           </div>
@@ -614,10 +611,10 @@
         </div>
 
         <div class="memories-col">
-          <p class="cute-tag">Ruang kenangan</p>
-          <h2 class="section-title" id="chat-title">Ngobrol santai &amp; lihat foto favorit kita</h2>
+          <p class="cute-tag">Sini cerita sama aku</p>
+          <h2 class="section-title" id="chat-title">Sini aku dengerin &amp; emongin, cantik</h2>
           <p class="body-copy">
-            Kapan aja sayang lagi pengen cerita atau butuh ditemenin, pencet aja pesan di sini—atau ketik langsung biar masuk ke WhatsApp aku ya, ayy.
+            Kapan aja sayang lagi pengen manja, cerita, atau butuh ditemenin, pencet aja pesan di sini—atau ketik langsung biar masuk ke WhatsApp aku ya, ayy.
           </p>
 
           <div class="polaroid-stack" id="polaroid-stack"></div>
@@ -633,8 +630,8 @@
       <div class="room-inner">
         <div class="room-head-row">
           <div>
-            <p class="cute-tag">Hadiah kecil buat tayangggnyaaa acuuu</p>
-            <h2 class="section-title" id="gifts-title">Roda manja, kupon rahasia &amp; 5 surat</h2>
+            <p class="cute-tag">Hadiah manja buat tayangnyaaa acuuu</p>
+            <h2 class="section-title" id="gifts-title">Klaim manja sepuasnya, sayang</h2>
           </div>
           <div class="seg-switch" role="tablist" aria-label="Pilih jenis hadiah">
             <button type="button" class="seg-btn is-active" data-gift-tab="wheel" role="tab" aria-selected="true">Roda Manja</button>
@@ -655,7 +652,7 @@
               <canvas id="wheel-canvas" class="wheel-canvas" width="360" height="360" aria-label="Roda keberuntungan hadiah manja"></canvas>
             </div>
             <div class="wheel-info">
-              <p class="cute-tag">Putar sepuasnya</p>
+              <p class="cute-tag">Buat manjain kamu hari ini</p>
               <h3 id="wheel-result-title">Kira-kira dapet hadiah manja apa hari ini, sayang?</h3>
               <p class="body-copy" id="wheel-result-desc">
                 Pencet tombol putar di bawah ya ayy—apa pun yang keluar langsung aja kamu klaim ke WhatsApp aku!
@@ -706,7 +703,7 @@
             </div>
             <div class="breathe-copy" aria-live="polite">
               <h3>Napas 4 · 2 · 6</h3>
-              <p id="breathe-cue">Biar tegang di perut pelan-pelan reda.</p>
+              <p id="breathe-cue">Ikutin pelan-pelan bareng aku ya, biar perutnya enakan.</p>
               <div class="inline-row">
                 <button type="button" id="breathe-btn" class="btn-dream btn-sm">Mulai napas</button>
                 <span class="tiny-meta" id="breathe-timer">12 detik / siklus</span>
@@ -721,31 +718,31 @@
               <span class="hug-txt"><strong id="hug-percent">Tahan</strong><small id="hug-sub">peluk jauh</small></span>
             </button>
             <div class="hug-copy">
-              <h3 id="hug-result-title">Peluk jarak jauh</h3>
-              <p id="hug-result-message">Tahan lingkarannya sampai 100% ya sayang, terus tahan aja selama kamu mau rasain detaknya.</p>
+              <h3 id="hug-result-title">Peluk erat dari jauh</h3>
+              <p id="hug-result-message">Tahan lingkarannya sampai 100% ya sayang, terus tahan aja selama kamu masih pengen aku peluk.</p>
             </div>
           </div>
 
           <div class="cozy-card care-checklist-card" id="care-checklist-card">
             <div class="care-check-head">
               <div>
-                <p class="cute-tag">Pengingat lembut hari ini</p>
-                <h3>Pelan-pelan jaga diri ya, sayang</h3>
+                <p class="cute-tag">Jangan lupa jaga diri ya</p>
+                <h3>Biar perutnya cepet enakan, ayy</h3>
               </div>
               <span class="ctrl-count" id="care-check-count">0/4</span>
             </div>
-            <div class="care-check-list" id="care-check-list" role="group" aria-label="Check-in lembut hari pertama"></div>
+            <div class="care-check-list" id="care-check-list" role="group" aria-label="Check-in lembut buat nemenin red day"></div>
             <p class="small-status care-check-note" id="care-check-note" aria-live="polite">
-              Centang pelan-pelan yang udah sempat dilakukan aja ya ayy, nggak usah dipaksa.
+              Centang pelan-pelan yang udah sempet kamu lakuin aja ya ayy, ndaa usah dipaksain.
             </p>
           </div>
         </div>
 
         <div class="cozy-card wa-concierge">
-          <p class="cute-tag">Pesan Manja dari Jauh</p>
+          <p class="cute-tag">Biar aku manjain dari jauh</p>
           <h2 class="section-title" id="care-title">Perutnya gimana &amp; lagi pengen apa, ayy?</h2>
 
-          <p class="ctrl-label">Kondisi perut sekarang:</p>
+          <p class="ctrl-label">Perut kamu lagi gimana?</p>
           <div class="cramp-pills" id="cramp-pills" role="radiogroup" aria-label="Tingkat sakit perut"></div>
 
           <div class="cramp-reply" aria-live="polite">
@@ -761,12 +758,12 @@
             type="text"
             id="custom-wish"
             class="cute-input"
-            placeholder="Atau tulis permintaan khusus kamu di sini (opsional)..."
+            placeholder="Atau tulis aja kamu lagi pengen apa di sini, ayy..."
             maxlength="140"
           />
 
           <button type="button" id="send-wa-btn" class="btn-dream full-w">
-            Kirim ke WhatsApp aku
+            Kirim ke WA aku
           </button>
           <p class="small-status" id="request-feedback" aria-live="polite"></p>
         </div>
@@ -836,7 +833,7 @@
       loading="lazy"
     ></iframe>
     <div class="global-music-foot">
-      <span class="global-music-note">Muter penuh &amp; tetap jalan walau pindah ruangan.</span>
+      <span class="global-music-note">Lagunya tetap jalan terus walau pindah ruangan ya, sayang.</span>
       <a id="drawer-spotify-open" class="drawer-open-link" href="https://open.spotify.com/track/2nMeu6UenVvwUktBCpLMK9" target="_blank" rel="noopener">Spotify ↗</a>
     </div>
   </aside>
@@ -927,14 +924,53 @@
     </div>
   </dialog>
 
+  <!-- Liquid Glass WhatsApp Handoff Sheet (Preview + Editable + Real <a> Direct Launch, Anti Popup-Block!) -->
+  <dialog id="wa-handoff-dialog" class="cute-dialog wa-handoff-dialog" aria-labelledby="wa-sheet-title">
+    <div class="dialog-inner wa-sheet-inner">
+      <div class="dialog-head wa-sheet-head">
+        <div class="wa-sheet-id">
+          <span class="wa-sheet-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.72-.16 1.4z"/>
+            </svg>
+          </span>
+          <div>
+            <p class="cute-tag wa-sheet-tag" id="wa-sheet-tag">Langsung ke WhatsApp Rasya</p>
+            <h2 id="wa-sheet-title">Pesan udah siap dikirim</h2>
+          </div>
+        </div>
+        <button type="button" id="close-wa-sheet" class="dialog-close" aria-label="Tutup">&times;</button>
+      </div>
+
+      <p class="wa-sheet-sub" id="wa-sheet-sub">Langsung kirim aja, atau tambahin kata-kata dulu kalau sayang mau.</p>
+
+      <div class="wa-preview-box">
+        <span class="wa-preview-kicker">Isi pesan buat Rasya</span>
+        <textarea id="wa-sheet-message" class="wa-sheet-textarea" rows="5" maxlength="500" aria-label="Pratinjau pesan WhatsApp"></textarea>
+      </div>
+
+      <div class="wa-sheet-actions">
+        <a id="wa-sheet-open-link" class="btn-wa-launch" href="https://wa.me/6282181828573" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.72-.16 1.4z"/>
+          </svg>
+          <span>Lanjut ke WhatsApp</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <button type="button" id="wa-sheet-copy-btn" class="btn-soft-pink wa-copy-btn">Salin pesan</button>
+      </div>
+      <p class="small-status wa-sheet-note" id="wa-sheet-note" aria-live="polite">Langsung kebuka di chat WA aku ya, sayang.</p>
+    </div>
+  </dialog>
+
   <!-- Floating Production Toast Notification -->
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="store.js?v=81"></script>
-  <script src="config.js?v=81"></script>
-  <script src="games.js?v=81"></script>
-  <script src="puzzle.js?v=81"></script>
-  <script type="module" src="bouquet-3d.js?v=81"></script>
-  <script src="app.js?v=81"></script>
+  <script src="store.js?v=93"></script>
+  <script src="config.js?v=93"></script>
+  <script src="games.js?v=93"></script>
+  <script src="puzzle.js?v=93"></script>
+  <script type="module" src="bouquet-3d.js?v=93"></script>
+  <script src="app.js?v=93"></script>
 </body>
 </html>

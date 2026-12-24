@@ -24,25 +24,25 @@
     {
       id: "stargazer",
       title: "Stargazer Lily",
-      subtitle: "Bunga gradasi pink favorit sayang",
+      subtitle: "Bunga pink kesukaan kamu",
       src: "assets/hero-lily-4k.jpg",
       focusX: 0.66,
       focusY: 0.48,
-      winNote: "Cakep banget! Bunga Stargazer lily pink udah mekar utuh buat tayangggnyaaa acuuu."
+      winNote: "Cakep banget! Bunga lily pink-nya udah utuh lagi buat tayangnyaaa acuuu."
     },
     {
       id: "bouquet",
       title: "Buket Pagi",
-      subtitle: "Buket lily lembut bermandikan cahaya",
+      subtitle: "Buket lily cantik buat sayang",
       src: "assets/polaroid-left.jpg",
       focusX: 0.5,
       focusY: 0.5,
-      winNote: "Keren banget ayy! Buket lily-nya udah tersusun rapi tanpa celah."
+      winNote: "Jago banget ayy! Buket lily-nya udah rapi banget nih."
     },
     {
       id: "cozy",
       title: "Coklat & Stroberi",
-      subtitle: "Janji hangat buat sayang dari jauh",
+      subtitle: "Janji manis kita pas ketemu nanti",
       src: "assets/polaroid-right.jpg",
       focusX: 0.5,
       focusY: 0.5,
@@ -114,6 +114,9 @@
     const canvas = document.getElementById("puzzle-canvas");
     if (!canvas) return null;
     const ctx = canvas.getContext("2d", { alpha: false });
+    // Pre-fill opaque canvas with soft blush linen so it NEVER flashes black before first resize!
+    ctx.fillStyle = document.body.classList.contains("is-dim") ? "#22161e" : "#faf0f4";
+    ctx.fillRect(0, 0, canvas.width || 300, canvas.height || 150);
 
     const movesEl = document.getElementById("puzzle-moves");
     const matchedEl = document.getElementById("puzzle-matched");
@@ -1042,11 +1045,11 @@
         const art = PUZZLE_ARTWORKS[activeArtIdx];
         markArtworkSolved(art.id);
 
-        if (winTitleEl) winTitleEl.textContent = isRecord ? "Rekor Baru — Sempurna!" : "Puzzle Selesai!";
+        if (winTitleEl) winTitleEl.textContent = isRecord ? "Rekor Baru — Jago Banget!" : "Yeay, Puzzle Selesai!";
         if (winNoteEl) winNoteEl.textContent = art.winNote;
         if (winTimeEl) winTimeEl.textContent = formatDuration(elapsedSec);
         if (winMovesEl) winMovesEl.textContent = `${gridCols}×${gridRows} (${total} keping) · ${moves} langkah`;
-        if (statusEl) statusEl.textContent = "Semua keping kenangan udah menyatu sempurna, cantik!";
+        if (statusEl) statusEl.textContent = "Yeay selesai! Jago banget sih cantik aku!";
         hooks.onCelebrate?.();
         hooks.onVibrate?.([20, 40, 30]);
 
@@ -1066,13 +1069,13 @@
           });
           window.dispatchEvent(new CustomEvent("atelier-liquid-sync"));
           if (statusEl) {
-            statusEl.textContent = `Semua pinggiran udah terkunci! Sisa keping tengah langsung muncul di meja (${lockedCount}/${total}).`;
+            statusEl.textContent = `Pinggirannya udah beres semua! Sekarang sisa bagian tengahnya ya ayy (${lockedCount}/${total}).`;
           }
         } else if (statusEl) {
           statusEl.textContent =
             members.length > 1
-              ? `Keren banget! Blok ${members.length} keping langsung terkunci pas di papan (${lockedCount}/${total}).`
-              : `Pas banget! ${lockedCount}/${total} keping udah terkunci di papan.`;
+              ? `Mantap ayy! ${members.length} keping langsung pas di papan (${lockedCount}/${total}).`
+              : `Pas banget! ${lockedCount}/${total} keping udah kepasang, sayang.`;
         }
       }
 
@@ -1150,7 +1153,7 @@
         hooks.onTone?.(659.25, 0.32, 0.024);
         hooks.onVibrate?.(10);
         if (statusEl) {
-          statusEl.textContent = `Klik! ${mergedMembers.length} keping tersambung jadi 1 blok — bisa digeser bareng di meja!`;
+          statusEl.textContent = `Pas! ${mergedMembers.length} keping udah nyambung — bisa digeser bareng ya sayang!`;
         }
         scheduleRender();
       }
@@ -1225,7 +1228,7 @@
         ctx.fillText("Susun keping di sini", boardX + boardW / 2, boardY + boardH / 2 - 8);
         ctx.font = `600 ${subSize}px "Plus Jakarta Sans", sans-serif`;
         ctx.fillText(
-          "Sambungkan keping di meja & bingkai",
+          "Geser & sambungin keping di sini",
           boardX + boardW / 2,
           boardY + boardH / 2 + 10
         );
@@ -1773,7 +1776,7 @@
         if (solved) return;
         scatterLoosePieces(true);
         hooks.onTone?.(587.33, 0.3, 0.018);
-        if (statusEl) statusEl.textContent = "Kepingan di meja dirapiin di sekeliling papan (blok yang udah tersambung tetap utuh!).";
+        if (statusEl) statusEl.textContent = "Kepingannya udah dirapiin lagi di pinggir papan ya, ayy!";
       });
     }
 
@@ -1843,12 +1846,13 @@
           if (!members.length || !isPieceVisibleOnTable(members[0])) selectedGroupId = null;
         }
         updateHud();
+        window.AtelierGlass?.ripple(canvas.parentElement);
         scatterLoosePieces(true);
         if (statusEl) {
           statusEl.textContent =
             activeFilter === "edges"
-              ? "Mode Pinggiran aktif — keping tepi & sudut dipisahkan di meja biar fokus nyusun bingkai dulu!"
-              : "Semua kepingan terbuka di meja — bebas geser dan sambungkan sesama keping!";
+              ? "Cuma keping pinggiran yang muncul dulu ya ayy, biar gampang nyusun bingkainya!"
+              : "Semua kepingannya udah muncul lagi di meja ya, sayang.";
         }
       });
     });
@@ -1861,8 +1865,8 @@
         peekBtn.setAttribute("aria-pressed", String(peekActive));
         if (statusEl) {
           statusEl.textContent = peekActive
-            ? "Bayangan foto samar aktif (tanpa garis potongan) — klik Intip Gambar lagi buat matiin."
-            : "Bayangan dimatikan — murni papan kosong seperti puzzle sungguhan!";
+            ? "Bayangan gambarnya udah nyala samar ya ayy — pencet Intip Gambar lagi buat matiin."
+            : "Bayangannya udah dimatiin lagi ya, sayang.";
         }
         scheduleRender();
       });
@@ -1899,14 +1903,14 @@
           bringGroupToFront(p2.groupId);
           hintState = { pieceIds: [p1.id, p2.id], ttl: 4.5 };
           if (statusEl) {
-            statusEl.textContent = "Petunjuk: 2 keping yang nyala emas di meja ini saling nyambung — coba seret & sambungin ya, sayang!";
+            statusEl.textContent = "Petunjuk: 2 keping yang nyala emas ini cocok nyambung — coba deketin ya, sayang!";
           }
         } else {
           const pick = visibleLoose[Math.floor(Math.random() * visibleLoose.length)];
           bringGroupToFront(pick.groupId);
           hintState = { pieceIds: [pick.id], ttl: 4.5 };
           if (statusEl) {
-            statusEl.textContent = "Petunjuk: keping yang nyala emas ini cocok nyambung ke bagian yang udah terpasang di papan!";
+            statusEl.textContent = "Petunjuk: keping yang nyala emas ini nyambung ke yang udah kepasang di papan, ayy!";
           }
         }
         hooks.onTone?.(783.99, 0.45, 0.022);
