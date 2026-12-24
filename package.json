@@ -1,0 +1,13 @@
+{
+  "name": "atelier-lily-pink",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Atelier Lily Pink — Interactive 3D Floral Sanctuary, Mini-Games, Jigsaw Puzzle & Care App",
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "serve": "python -m http.server 8765 --bind 127.0.0.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

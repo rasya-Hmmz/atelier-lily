@@ -1,0 +1,20 @@
+{
+  "name": "Atelier Lily Pink — Untuk Sayangku",
+  "short_name": "Atelier Lily",
+  "description": "Taman bunga Stargazer lily pink penuh ketenangan — tempat merangkai buket, menyusun kenangan, memutar roda manja, dan membaca surat kecil dari jauh.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fdf7f9",
+  "theme_color": "#fdf7f9",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

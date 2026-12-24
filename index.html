@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fdf7f9" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Atelier Lily" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/app-icon.svg" />
+  <meta name="description" content="Taman kecil bunga Stargazer Lily gradasi pink — ruang hangat penuh buket lily, puzzle kenangan, roda manja, dan surat kecil untuk hari pertamamu." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Atelier Lily Pink — Khusus Buat Sayangku" />
+  <meta property="og:description" content="Dari Rasya buat princessskkuuuu: taman kecil bunga Stargazer lily pink penuh ketenangan, rangkaian buket, puzzle kenangan, roda manja, dan surat kecil dari jauh." />
+  <meta property="og:image" content="assets/hero-lily-4k.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fdf3f6' stroke='%23d8b092' stroke-width='2'/%3E%3Cg transform='translate(32 32)' fill='%23b83d6e'%3E%3Cpath d='M0 0C-5-8-6-17 0-23C6-17 5-8 0 0Z'/%3E%3Cpath d='M0 0C-5-8-6-17 0-23C6-17 5-8 0 0Z' transform='rotate(60)' opacity='.75'/%3E%3Cpath d='M0 0C-5-8-6-17 0-23C6-17 5-8 0 0Z' transform='rotate(120)'/%3E%3Cpath d='M0 0C-5-8-6-17 0-23C6-17 5-8 0 0Z' transform='rotate(180)' opacity='.75'/%3E%3Cpath d='M0 0C-5-8-6-17 0-23C6-17 5-8 0 0Z' transform='rotate(240)'/%3E%3Cpath d='M0 0C-5-8-6-17 0-23C6-17 5-8 0 0Z' transform='rotate(300)' opacity='.75'/%3E%3Ccircle r='3.5' fill='%23d5a36c'/%3E%3C/g%3E%3C/svg%3E"
+  />
+  <title>Atelier Lily Pink — Untuk Sayangku</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="preload" as="image" href="assets/hero-lily-4k.jpg" fetchpriority="high" />
+  <link rel="stylesheet" href="styles.css?v=72" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body class="is-intro">
+  <!-- Soft Atelier Watercolor Wash -->
+  <div class="dream-clouds" aria-hidden="true">
+    <span class="cloud c1"></span>
+    <span class="cloud c2"></span>
+    <span class="cloud c3"></span>
+    <div class="atelier-grain"></div>
+  </div>
+
+  <!-- Global 60fps floating pink lily petals & tap-anywhere blooms canvas -->
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Warm Rose-Gold Heartbeat Screen Aura for Long-Distance Hug -->
+  <div id="hug-warmth-aura" class="hug-warmth-aura" aria-hidden="true"></div>
+
+  <!-- Opening Atelier Invitation Curtain -->
+  <div id="opening-cover" class="opening-cover" role="dialog" aria-modal="true" aria-labelledby="cover-title">
+    <div class="cover-card">
+      <div class="cover-ornament" aria-hidden="true">
+        <span class="orn-line"></span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M12 3c2 3.2 2.4 6.2 0 8.5-2.4-2.3-2-5.3 0-8.5zM12 12.5c3.2-2 6.2-2.4 8.5 0-2.3 2.4-5.3 2-8.5 0zM12 12.5c-3.2-2-6.2-2.4-8.5 0 2.3 2.4 5.3 2 8.5 0zM12 12.5c2 3 2.3 5.8 0 8-2.3-2.2-2-5 0-8z"/>
+        </svg>
+        <span class="orn-line"></span>
+      </div>
+      <div class="cover-lily-badge" aria-hidden="true">
+        <img src="assets/hero-lily-4k.jpg" alt="" />
+      </div>
+      <p class="cover-for" id="cover-for">Untuk Princessskkuuuu</p>
+      <h1 class="cover-title" id="cover-title">Sekebun lily pink untuk tayangggnyaaa acuuu</h1>
+      <p class="cover-lead" id="cover-lead">
+        Hari pertama pasti rasanya berat ya, sayang? Meski jarak masih memisahkan kita hari ini, biarkan aku menemanimu dari jauh—rebahan pelan-pelan ya ayy, aku buatkan ruang kecil penuh bunga lily favoritmu, buket yang bisa kamu rangkai sendiri, kepingan foto kita, hadiah kecil, dan surat dari hatiku.
+      </p>
+      <div class="cover-actions">
+        <button type="button" id="open-world-btn" class="btn-dream">
+          Masuk ke taman lily
+        </button>
+        <button type="button" id="open-silent-btn" class="btn-ghost-link">
+          Masuk dengan hening
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Refined Floating Top Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3c2.2 3.4 2.7 6.6 0 9-2.7-2.4-2.2-5.6 0-9z"></path>
+          <path d="M12 12c3.4-2.1 6.6-2.5 9 0-2.4 2.6-5.6 2.1-9 0z"></path>
+          <path d="M12 12c-3.4-2.1-6.6-2.5-9 0 2.4 2.6 5.6 2.1 9 0z"></path>
+          <path d="M12 12c2.1 3 2.4 5.8 0 8.2-2.4-2.4-2.1-5.2 0-8.2z"></path>
+        </svg>
+      </span>
+      <div>
+        <span class="header-name" id="header-name">Untuk Sayangku</span>
+        <span class="header-sub" id="header-sub">Atelier Lily · Hari Pertama</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button type="button" id="theme-toggle" class="pill-toggle pill-theme" aria-pressed="false" aria-label="Aktifkan mode malam redup yang nyaman di mata" title="Mode redup / malam">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <span id="theme-label" class="theme-label">Redup</span>
+      </button>
+      <button type="button" id="music-drawer-toggle" class="pill-toggle pill-music" aria-expanded="false" aria-controls="global-music-dock" aria-label="Buka pemutar lagu">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+        <span id="music-toggle-label">Lagu</span>
+      </button>
+      <button type="button" id="sound-toggle" class="pill-toggle" aria-pressed="false" aria-label="Nyalakan suara lembut">
+        <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="sound-label">Suara</span>
+      </button>
+      <button type="button" id="open-customizer" class="pill-icon" hidden aria-label="Atur nama dan nomor WhatsApp" title="Atur nama & WA (pengirim)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Multi-Room Interactive Stage -->
+  <main class="rooms-viewport" id="rooms-viewport">
+    <!-- ===================================================================
+         ROOM 1: BERANDA (Atelier Lily Sanctuary + Tap Hug + Spotify)
+         =================================================================== -->
+    <section class="room is-active" id="room-home" data-room="home" aria-labelledby="home-title">
+      <div class="room-inner home-layout">
+        <div class="home-visual-col">
+          <div class="home-visual-card" id="home-lily-card">
+            <div class="lily-photo-frame">
+              <img
+                src="assets/hero-lily-4k.jpg"
+                alt="Bunga Stargazer Lily gradasi putih ke pink bermandikan cahaya pagi"
+                class="lily-hero-img"
+                fetchpriority="high"
+                decoding="async"
+              />
+              <span class="floating-chip chip-1">Stargazer Lily · Pink</span>
+              <span class="floating-chip chip-2" id="hug-count-chip">0 pelukan hari ini</span>
+            </div>
+          </div>
+
+          <!-- Warm Direct Shortcut to the 5 Love Letters + Secret Letter -->
+          <button type="button" id="home-letters-cta" class="home-letters-cta">
+            <span class="home-letters-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+                <path d="M3 7l9 6 9-6"></path>
+              </svg>
+            </span>
+            <span class="home-letters-text">
+              <strong id="home-letters-title">Ada 5 surat kecil dari Rasya buat kamu</strong>
+              <small id="home-letters-sub">0/5 terbuka · ada surat rahasia di akhir</small>
+            </span>
+            <span class="home-letters-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div class="home-copy">
+          <p class="cute-tag">Bunga favorit tayangggnyaaa acuuu sudah mekar</p>
+          <h1 class="display-title" id="home-title">Pelan-pelan ya ayy hari ini, biar aku jaga dari jauh.</h1>
+          <p class="body-copy">
+            Meski kita sedang berjauhan, kamu nggak pernah sendirian, sayang. Istirahatlah senyaman mungkin—rangkai buket lily sesukamu, susun kenangan kita, putar roda manja, atau baca surat-surat kecil yang kutulis khusus buat kamu.
+          </p>
+
+          <div class="hug-tap-box">
+            <button type="button" id="quick-hug-btn" class="btn-dream">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M12 20.4l-1.35-1.23C5.4 14.36 2 11.27 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.77-3.4 6.86-8.65 11.68L12 20.4z"/>
+              </svg>
+              <span>Kirim peluk jarak jauh</span>
+            </button>
+            <button type="button" class="btn-soft-pink" data-goto-room="play">
+              Main &amp; rangkai buket
+            </button>
+          </div>
+          <div class="whisper-bubble" id="home-whisper-box" aria-live="polite">
+            <span id="home-whisper">Sentuh kelopak bunga lily atau ruang kosong di layar buat menumbuhkan kelopak pink.</span>
+            <button type="button" id="whisper-action-btn" class="whisper-action-btn" hidden></button>
+          </div>
+
+          <div class="mood-checkin" role="group" aria-label="Pilih mood kamu sekarang">
+            <span class="mood-checkin-label">Lagi ngerasa gimana, sayang?</span>
+            <div class="mood-pills" id="mood-pills">
+              <button type="button" class="mood-pill" data-mood="kram">Lagi kram</button>
+              <button type="button" class="mood-pill" data-mood="manja">Pengen dimanja</button>
+              <button type="button" class="mood-pill" data-mood="mellow">Sensitif / mellow</button>
+              <button type="button" class="mood-pill" data-mood="main">Pengen main</button>
+            </div>
+          </div>
+
+          <!-- Home Quick Music Picker (synced to Global Persistent Music Player!) -->
+          <div class="spotify-card" id="spotify-card">
+            <div class="spotify-head">
+              <span class="spotify-kicker">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M9 18V5l12-2v13"></path>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+                Lagu pengantar rebahan
+              </span>
+              <a
+                id="spotify-open-link"
+                class="spotify-open-link"
+                href="https://open.spotify.com/track/2nMeu6UenVvwUktBCpLMK9"
+                target="_blank"
+                rel="noopener"
+              >
+                <strong id="spotify-label">Lana Del Rey — Young And Beautiful</strong> ↗
+              </a>
+            </div>
+            <div class="home-music-row">
+              <div class="spotify-track-pills" id="spotify-track-pills" role="tablist" aria-label="Pilih lagu Spotify"></div>
+              <button type="button" id="home-open-music-btn" class="home-music-play-btn">Putar lagu</button>
+            </div>
+          </div>
+
+          <!-- Optional Voice Note from Rasya (auto-visible when config.voiceNoteUrl is provided) -->
+          <div class="voice-note-card" id="voice-note-card" hidden>
+            <button type="button" id="vn-play-btn" class="vn-play-btn" aria-label="Putar pesan suara dari Rasya" aria-pressed="false">
+              <span class="vn-icon" id="vn-icon" aria-hidden="true">▶</span>
+            </button>
+            <div class="vn-meta">
+              <strong id="vn-title">Dengerin suara aku sebentar ya, sayang</strong>
+              <small id="vn-caption">Pesan singkat dari Rasya buat nemenin hari pertamamu.</small>
+              <div class="vn-progress-row">
+                <div class="vn-track"><i id="vn-progress-fill"></i></div>
+                <span class="vn-time" id="vn-time">00:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROOM 2: TAMAN MAIN (Arcade Lily Catcher + Atelier Bouquet Studio)
+         =================================================================== -->
+    <section class="room" id="room-play" data-room="play" aria-labelledby="play-title">
+      <div class="room-inner">
+        <div class="room-head-row">
+          <div>
+            <p class="cute-tag">Ruang santai &amp; kreatif</p>
+            <h2 class="section-title" id="play-title">Taman Main Lily</h2>
+          </div>
+          <div class="seg-switch" role="tablist" aria-label="Pilih permainan">
+            <button type="button" class="seg-btn is-active" data-game="catch" role="tab" aria-selected="true">
+              Tangkap Lily
+            </button>
+            <button type="button" class="seg-btn" data-game="bouquet" role="tab" aria-selected="false">
+              Rangkai Buket
+            </button>
+            <button type="button" class="seg-btn" data-game="puzzle" role="tab" aria-selected="false">
+              Puzzle Kenangan
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini-Game A: Proper Arcade Catcher (3 Lives, 60s Timer, Combos, Shield, Custom Art) -->
+        <div class="game-panel" id="game-catch">
+          <div class="arcade-hud">
+            <div class="hud-left">
+              <div class="hud-hearts" id="catch-hearts" aria-label="Nyawa tersisa"></div>
+              <span class="hud-pill hud-timer">Waktu <strong id="catch-time">60d</strong></span>
+              <span class="hud-pill hud-combo" id="catch-combo-pill">Combo <strong id="catch-combo">x1</strong></span>
+              <span class="hud-pill hud-shield" id="catch-shield-pill" hidden>Perisai Aktif</span>
+            </div>
+            <div class="hud-right">
+              <span class="hud-pill">Skor <strong id="catch-score">0</strong></span>
+              <span class="hud-pill">Terbaik <strong id="catch-best">0</strong></span>
+              <button type="button" id="catch-pause-btn" class="btn-ghost-pill btn-xs" hidden>Jeda</button>
+            </div>
+          </div>
+
+          <div class="catch-canvas-wrap" id="catch-stage-wrap">
+            <canvas id="catch-canvas" class="catch-canvas" aria-label="Permainan tangkap bunga Stargazer lily, coklat hangat, dan bantal hangat"></canvas>
+
+            <!-- Start / Result Arcade Overlay -->
+            <div class="game-overlay" id="catch-overlay">
+              <div class="game-overlay-card" id="catch-start-card">
+                <p class="cute-tag">Permainan 60 Detik</p>
+                <h3>Tangkap Kelopak &amp; Kehangatan</h3>
+                <p class="overlay-desc">
+                  Geser keranjang pelan-pelan buat menangkap kelopak lily pink dan kehangatan untuk hari pertamamu, sayang.
+                </p>
+                <div class="item-legend">
+                  <div class="legend-item">
+                    <span class="legend-dot dot-lily"></span>
+                    <div><strong>Stargazer Lily</strong><small>+10 poin · jaga combo</small></div>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot dot-gold"></span>
+                    <div><strong>Lily Emas</strong><small>+35 poin · langka!</small></div>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot dot-choco"></span>
+                    <div><strong>Coklat Panas</strong><small>+20 poin &amp; +1 nyawa</small></div>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot dot-shield"></span>
+                    <div><strong>Bantal Hangat</strong><small>Perisai tahan awan kram</small></div>
+                  </div>
+                  <div class="legend-item legend-warn">
+                    <span class="legend-dot dot-storm"></span>
+                    <div><strong>Awan Kram</strong><small>Hindari! (-1 nyawa)</small></div>
+                  </div>
+                </div>
+                <button type="button" id="catch-start-btn" class="btn-dream">Mulai Main</button>
+              </div>
+
+              <div class="game-overlay-card" id="catch-end-card" hidden>
+                <p class="cute-tag" id="catch-rank-tag">Penjaga Taman Lily</p>
+                <h3 id="catch-end-title">Ronde Selesai!</h3>
+                <p class="overlay-desc" id="catch-end-note">Mood tayangggnyaaa acuuu naik drastis hari ini.</p>
+                <div class="result-stats">
+                  <div class="res-box"><span id="res-score">0</span><small>Skor Akhir</small></div>
+                  <div class="res-box"><span id="res-combo">x1</span><small>Combo Terbaik</small></div>
+                  <div class="res-box"><span id="res-lilies">0</span><small>Lily Terkumpul</small></div>
+                </div>
+                <div class="overlay-actions">
+                  <button type="button" id="catch-replay-btn" class="btn-dream">Main Lagi</button>
+                  <button type="button" id="catch-goto-bouquet" class="btn-soft-pink">Rangkai Buket</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="arcade-tip" id="catch-msg">Geser keranjang di area taman atau pakai tombol panah ← / → di keyboard.</p>
+        </div>
+
+        <!-- Mini-Game B: Atelier Buket Lily 3D (Blender 3D Models + 360 Orbit + Interactive Florist Studio) -->
+        <div class="game-panel" id="game-bouquet" hidden>
+          <div class="bouquet-layout">
+            <div class="bouquet-stage-wrap bouquet-3d-stage">
+              <canvas id="bouquet-canvas" class="bouquet-canvas" aria-label="Studio rangkai buket bunga lily pink"></canvas>
+              <div class="studio-mode-bar" role="group" aria-label="Mode melihat buket">
+                <button type="button" class="mode-pill is-active" data-studio-mode="orbit" aria-pressed="true">Lihat Buket</button>
+                <button type="button" class="mode-pill" data-studio-mode="edit" aria-pressed="false">Atur Tangkai</button>
+              </div>
+              <div class="studio-cam-bar" role="group" aria-label="Sudut pandang buket">
+                <button type="button" class="cam-pill" data-cam-view="front">Depan</button>
+                <button type="button" class="cam-pill is-active" data-cam-view="threeq">3/4</button>
+                <button type="button" class="cam-pill" data-cam-view="side">Samping</button>
+                <button type="button" class="cam-pill" data-cam-view="back">Belakang</button>
+                <button type="button" class="cam-pill" data-cam-view="auto">Auto</button>
+              </div>
+              <div class="bouquet-3d-loader" id="bouquet-3d-loader">
+                <span id="bouquet-loader-text">Menyiapkan buket lily buat sayang... 0%</span>
+                <div class="loader-track"><i id="bouquet-loader-bar"></i></div>
+              </div>
+              <span class="bouquet-tip bouquet-tip-bottom" id="bouquet-tip">Geser buat lihat sekeliling buket</span>
+            </div>
+
+            <div class="bouquet-controls">
+              <!-- Section 1: Botanical Stem Picker & Fine-Tune Toolbar -->
+              <div class="bouquet-ctrl-card">
+                <div class="ctrl-head-row">
+                  <p class="ctrl-label">Pilih bunga &amp; daun</p>
+                  <span class="ctrl-count bouquet-count-pill" id="bouquet-count">0 tangkai</span>
+                </div>
+                <div class="stamp-grid" id="stamp-grid">
+                  <button type="button" class="stamp-btn is-active" data-stamp="stargazer">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g transform="translate(12 12)"><path d="M0 0C-2.8-4.5-3-8.5 0-10.5 3-8.5 2.8-4.5 0 0Z" fill="#c74375"/><path d="M0 0C-2.8-4.5-3-8.5 0-10.5 3-8.5 2.8-4.5 0 0Z" transform="rotate(60)" fill="#e786ac"/><path d="M0 0C-2.8-4.5-3-8.5 0-10.5 3-8.5 2.8-4.5 0 0Z" transform="rotate(120)" fill="#c74375"/><path d="M0 0C-2.8-4.5-3-8.5 0-10.5 3-8.5 2.8-4.5 0 0Z" transform="rotate(180)" fill="#e786ac"/><path d="M0 0C-2.8-4.5-3-8.5 0-10.5 3-8.5 2.8-4.5 0 0Z" transform="rotate(240)" fill="#c74375"/><path d="M0 0C-2.8-4.5-3-8.5 0-10.5 3-8.5 2.8-4.5 0 0Z" transform="rotate(300)" fill="#e786ac"/><circle r="2" fill="#d9a55b"/></g></svg>
+                    <span>Stargazer</span>
+                  </button>
+                  <button type="button" class="stamp-btn" data-stamp="blush">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g transform="translate(12 12)"><path d="M0 0C-2.8-4.5-3-8.5 0-10 3-8.5 2.8-4.5 0 0Z" fill="#f2b8cb"/><path d="M0 0C-2.8-4.5-3-8.5 0-10 3-8.5 2.8-4.5 0 0Z" transform="rotate(72)" fill="#fbdbe6"/><path d="M0 0C-2.8-4.5-3-8.5 0-10 3-8.5 2.8-4.5 0 0Z" transform="rotate(144)" fill="#f2b8cb"/><path d="M0 0C-2.8-4.5-3-8.5 0-10 3-8.5 2.8-4.5 0 0Z" transform="rotate(216)" fill="#fbdbe6"/><path d="M0 0C-2.8-4.5-3-8.5 0-10 3-8.5 2.8-4.5 0 0Z" transform="rotate(288)" fill="#f2b8cb"/><circle r="2" fill="#d9a55b"/></g></svg>
+                    <span>Blush Lily</span>
+                  </button>
+                  <button type="button" class="stamp-btn" data-stamp="bud">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20V13" stroke="#6f9072" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15C8.5 11.5 9 6 12 3.5 15 6 15.5 11.5 12 15Z" fill="#e580a8"/></svg>
+                    <span>Kuncup</span>
+                  </button>
+                  <button type="button" class="stamp-btn" data-stamp="gypso">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20V11M12 14L8 9M12 13L16 8" stroke="#899f89" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="8" r="2.2" fill="#fff" stroke="#d9b6c4" stroke-width="1"/><circle cx="7.5" cy="8.5" r="2" fill="#fff" stroke="#d9b6c4" stroke-width="1"/><circle cx="16.5" cy="7.5" r="2" fill="#fff" stroke="#d9b6c4" stroke-width="1"/><circle cx="14.5" cy="11.5" r="1.7" fill="#fff" stroke="#d9b6c4" stroke-width="1"/></svg>
+                    <span>Baby's Breath</span>
+                  </button>
+                  <button type="button" class="stamp-btn" data-stamp="eucalyptus">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21V5" stroke="#5f8368" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="8.5" cy="14" rx="3.2" ry="2.2" transform="rotate(-28 8.5 14)" fill="#7fa387"/><ellipse cx="15.5" cy="11" rx="3.2" ry="2.2" transform="rotate(28 15.5 11)" fill="#6f9477"/><ellipse cx="9" cy="8" rx="2.7" ry="1.8" transform="rotate(-24 9 8)" fill="#8fb397"/></svg>
+                    <span>Eucalyptus</span>
+                  </button>
+                  <button type="button" class="stamp-btn" data-stamp="pearl">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z" fill="#d8ab71"/></svg>
+                    <span>Mutiara</span>
+                  </button>
+                </div>
+
+                <div class="bouquet-stem-toolbar">
+                  <button type="button" id="bouquet-add-btn" class="btn-soft-pink btn-add-3d">+ Tambah</button>
+                  <div class="rotate-btns">
+                    <button type="button" id="bouquet-rot-left" class="btn-icon-sm" title="Putar kiri bunga terpilih" aria-label="Putar kiri">↺</button>
+                    <button type="button" id="bouquet-rot-right" class="btn-icon-sm" title="Putar kanan bunga terpilih" aria-label="Putar kanan">↻</button>
+                    <button type="button" id="bouquet-delete-btn" class="btn-icon-sm btn-icon-danger" title="Hapus bunga terpilih" aria-label="Hapus bunga terpilih">Hapus</button>
+                    <button type="button" id="bouquet-undo-btn" class="btn-icon-sm" title="Kembalikan langkah terakhir" aria-label="Balikin">Balikin</button>
+                  </div>
+                </div>
+
+                <div class="studio-sliders">
+                  <label class="slider-field">
+                    <span>Ukuran tangkai</span>
+                    <input type="range" id="bouquet-scale" min="0.45" max="1.05" step="0.05" value="0.72" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Section 2: Silk Wrapping, Ribbon & Gift Tag -->
+              <div class="bouquet-ctrl-card">
+                <div class="swatch-row">
+                  <div>
+                    <p class="ctrl-label">Kertas bungkus</p>
+                    <div class="wrap-colors" id="wrap-colors">
+                      <button type="button" class="color-dot is-active" data-wrap="blush" style="background:#f5dce5" aria-label="Blush Silk"></button>
+                      <button type="button" class="color-dot" data-wrap="ivory" style="background:#f7efe4" aria-label="Ivory Linen"></button>
+                      <button type="button" class="color-dot" data-wrap="mauve" style="background:#eadcef" aria-label="Dusty Lilac"></button>
+                      <button type="button" class="color-dot" data-wrap="sage" style="background:#e1ece4" aria-label="Sage Velvet"></button>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="ctrl-label">Pita satin</p>
+                    <div class="wrap-colors" id="ribbon-colors">
+                      <button type="button" class="color-dot is-active" data-ribbon="#b83d6e" style="background:#b83d6e" aria-label="Dusty Rose"></button>
+                      <button type="button" class="color-dot" data-ribbon="#c6976c" style="background:#c6976c" aria-label="Champagne Gold"></button>
+                      <button type="button" class="color-dot" data-ribbon="#8d5575" style="background:#8d5575" aria-label="Plum Silk"></button>
+                      <button type="button" class="color-dot" data-ribbon="#5e7f68" style="background:#5e7f68" aria-label="Botanical Sage"></button>
+                    </div>
+                  </div>
+                </div>
+
+                <label class="bouquet-note-field">
+                  <span class="ctrl-label">Kartu kecil di buket</span>
+                  <input
+                    type="text"
+                    id="bouquet-note-input"
+                    class="cute-input bouquet-note-input"
+                    value="Untuk Sayangku"
+                    placeholder="Misal: Untuk Ayy Sayang"
+                    maxlength="28"
+                  />
+                </label>
+              </div>
+
+              <!-- Section 3: Bouquet Actions -->
+              <div class="bouquet-actions">
+                <button type="button" id="bouquet-auto-btn" class="btn-soft-pink">Rangkai otomatis</button>
+                <button type="button" id="bouquet-clear-btn" class="btn-ghost-pill">Kosongkan</button>
+                <button type="button" id="bouquet-save-btn" class="btn-dream full-w">Simpan Foto Buket</button>
+              </div>
+              <p class="small-status bouquet-status-line" id="bouquet-status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Game C: Open Tabletop Interlocking Jigsaw Puzzle ("Puzzle Lily", 3x3 up to 10x10) -->
+        <div class="game-panel" id="game-puzzle" hidden>
+          <div class="arcade-hud puzzle-hud">
+            <div class="hud-left">
+              <span class="hud-pill">Terpasang <strong id="puzzle-matched">0/16</strong></span>
+              <span class="hud-pill">Langkah <strong id="puzzle-moves">0</strong></span>
+              <span class="hud-pill">Waktu <strong id="puzzle-time">00:00</strong></span>
+              <span class="hud-pill">Rekor <strong id="puzzle-best">—</strong></span>
+            </div>
+            <div class="hud-right puzzle-hud-tools">
+              <span class="puzzle-loose-count" id="puzzle-loose-count">16 di meja</span>
+              <div class="tray-filter-group" role="group" aria-label="Filter keping jigsaw di meja">
+                <button type="button" class="tray-filter-pill is-active" data-tray-filter="all" aria-pressed="true">Semua</button>
+                <button type="button" class="tray-filter-pill" data-tray-filter="edges" aria-pressed="false">Pinggiran</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="puzzle-workspace">
+            <!-- Full-Width Open Tabletop Canvas: pieces scatter freely around the board! -->
+            <div class="puzzle-table-wrap" id="puzzle-table-wrap">
+              <canvas id="puzzle-canvas" class="puzzle-canvas" aria-label="Meja jigsaw puzzle terbuka foto bunga lily dan kenangan"></canvas>
+
+              <!-- Floating Liquid Glass Tabletop Controls (Rotate + Tidy + Zoom) -->
+              <div class="puzzle-table-controls" aria-label="Kontrol meja puzzle">
+                <button type="button" id="puzzle-rotate-toggle" class="table-glass-btn is-active" aria-pressed="true" title="Acak arah keping 90 derajat seperti puzzle asli (ketuk keping untuk memutar)">
+                  Rotasi 90°: Aktif
+                </button>
+                <button type="button" id="puzzle-tidy-btn" class="table-glass-btn" title="Rapikan semua keping di sekitar papan">
+                  Rapikan Meja
+                </button>
+                <div class="table-zoom-group" role="group" aria-label="Zoom meja puzzle">
+                  <button type="button" id="puzzle-zoom-out" class="table-zoom-btn" aria-label="Perkecil meja">−</button>
+                  <button type="button" id="puzzle-zoom-reset" class="table-zoom-readout" title="Reset zoom ke 100%">100%</button>
+                  <button type="button" id="puzzle-zoom-in" class="table-zoom-btn" aria-label="Perbesar meja">+</button>
+                </div>
+              </div>
+
+              <div class="game-overlay is-hidden" id="puzzle-win-overlay">
+                <div class="game-overlay-card puzzle-win-card">
+                  <p class="cute-tag">Semua keping pas!</p>
+                  <h3 id="puzzle-win-title">Puzzle Selesai!</h3>
+                  <p class="overlay-desc" id="puzzle-win-note">Selesai! Princessskkuuuu emang paling gemes sekaligus paling jago.</p>
+                  <div class="result-stats puzzle-win-stats">
+                    <div class="res-box"><span id="puzzle-win-time">00:00</span><small>Waktu</small></div>
+                    <div class="res-box"><span id="puzzle-win-moves">3×3 · 0 langkah</span><small>Detail</small></div>
+                  </div>
+                  <div class="overlay-actions">
+                    <button type="button" id="puzzle-win-replay" class="btn-soft-pink">Acak Lagi</button>
+                    <button type="button" id="puzzle-win-next" class="btn-dream">Foto Berikutnya</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="small-status puzzle-status-bar" id="puzzle-status" aria-live="polite">
+              Meja terbuka bebas — geser kepingan ke mana aja, lalu susun pelan-pelan ke bingkai tengah ya, sayang.
+            </p>
+
+            <!-- Compact 3-Card Controls Strip Below Open Table -->
+            <div class="puzzle-controls-bar">
+              <div class="puzzle-ctrl-card">
+                <div class="puzzle-ref-card">
+                  <img id="puzzle-ref-img" src="assets/yuwi-center.jpg" alt="Contoh gambar puzzle" />
+                  <div>
+                    <span class="puzzle-ref-kicker">Contoh gambar</span>
+                    <strong id="puzzle-ref-title">Princessskkuuuu</strong>
+                    <small id="puzzle-ref-sub">Si paling gemes pakai topi stroberi</small>
+                  </div>
+                </div>
+                <div class="puzzle-tools-row">
+                  <button type="button" id="puzzle-peek-btn" class="btn-ghost-pill" aria-pressed="false">Intip Gambar</button>
+                  <button type="button" id="puzzle-hint-btn" class="btn-soft-pink">Petunjuk</button>
+                  <button type="button" id="puzzle-shuffle-btn" class="btn-dream">Acak Ulang</button>
+                </div>
+              </div>
+
+              <div class="puzzle-ctrl-card">
+                <div class="ctrl-head-row">
+                  <p class="ctrl-label">Pilih foto kenangan</p>
+                  <span class="ctrl-count" id="puzzle-solved-count">0/4 selesai</span>
+                </div>
+                <div class="puzzle-art-grid" id="puzzle-art-grid"></div>
+              </div>
+
+              <div class="puzzle-ctrl-card">
+                <div class="ctrl-head-row">
+                  <p class="ctrl-label">Atur banyak keping (3×3 – 10×10)</p>
+                  <span class="ctrl-count" id="puzzle-size-badge">4×4 · 16 keping</span>
+                </div>
+                <div class="puzzle-size-row puzzle-size-5" role="group" aria-label="Pilih ukuran cepat puzzle">
+                  <button type="button" class="size-pill" data-puzzle-size="3" aria-pressed="false">3×3</button>
+                  <button type="button" class="size-pill is-active" data-puzzle-size="4" aria-pressed="true">4×4</button>
+                  <button type="button" class="size-pill" data-puzzle-size="6" aria-pressed="false">6×6</button>
+                  <button type="button" class="size-pill" data-puzzle-size="8" aria-pressed="false">8×8</button>
+                  <button type="button" class="size-pill" data-puzzle-size="10" aria-pressed="false">10×10</button>
+                </div>
+                <label class="puzzle-slider-wrap">
+                  <span>Geser sesuka hati</span>
+                  <input type="range" id="puzzle-size-slider" min="3" max="10" step="1" value="4" aria-label="Atur jumlah keping puzzle dari 3 kali 3 sampai 10 kali 10" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROOM 3: CHAT & KENANGAN (Interactive Boyfriend Chat + Polaroids)
+         =================================================================== -->
+    <section class="room" id="room-chat" data-room="chat" aria-labelledby="chat-title">
+      <div class="room-inner chat-memories-grid">
+        <div class="chat-phone-card">
+          <div class="chat-top">
+            <div class="chat-top-id">
+              <div class="chat-avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                  <path d="M12 20.4l-1.35-1.23C5.4 14.36 2 11.27 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.77-3.4 6.86-8.65 11.68L12 20.4z"/>
+                </svg>
+              </div>
+              <div>
+                <strong id="chat-sender-name">Rasya</strong>
+                <span class="chat-online"><i></i> selalu ada</span>
+              </div>
+            </div>
+            <div class="chat-top-actions">
+              <button type="button" id="chat-reset-btn" class="chat-reset-btn" title="Mulai ulang obrolan" aria-label="Mulai ulang obrolan">Ulangi</button>
+              <a id="chat-wa-direct" class="chat-wa-pill" href="https://wa.me/6282181828573" target="_blank" rel="noopener">
+                Chat di WA ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+
+          <div class="chat-quick-replies" id="chat-quick-replies"></div>
+
+          <form class="chat-composer" id="chat-composer" autocomplete="off">
+            <input
+              type="text"
+              id="chat-free-input"
+              class="chat-free-input"
+              placeholder="Tulis pesan ke WA aku..."
+              maxlength="160"
+              aria-label="Tulis pesan untuk langsung dikirim ke WhatsApp Rasya"
+            />
+            <button type="submit" class="chat-send-btn">Kirim WA ↗</button>
+          </form>
+        </div>
+
+        <div class="memories-col">
+          <p class="cute-tag">Ruang kenangan</p>
+          <h2 class="section-title" id="chat-title">Ngobrol pelan &amp; lihat sudut favorit kita</h2>
+          <p class="body-copy">
+            Kapan pun sayang butuh ditenangkan atau cuma pengen cerita, pilih pesan kecil di sini—atau ketik langsung biar masuk ke WhatsApp aku ya, ayy.
+          </p>
+
+          <div class="polaroid-stack" id="polaroid-stack"></div>
+          <p class="polaroid-hint">Sentuh kartu polaroid buat melihat foto lebih besar.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROOM 4: HADIAH (Luxury Spin Wheel + 3 Scratch Coupons + 5 Envelopes)
+         =================================================================== -->
+    <section class="room" id="room-gifts" data-room="gifts" aria-labelledby="gifts-title">
+      <div class="room-inner">
+        <div class="room-head-row">
+          <div>
+            <p class="cute-tag">Hadiah kecil buat tayangggnyaaa acuuu</p>
+            <h2 class="section-title" id="gifts-title">Roda manja, kupon rahasia &amp; 5 surat</h2>
+          </div>
+          <div class="seg-switch" role="tablist" aria-label="Pilih jenis hadiah">
+            <button type="button" class="seg-btn is-active" data-gift-tab="wheel" role="tab" aria-selected="true">Roda Manja</button>
+            <button type="button" class="seg-btn" data-gift-tab="coupons" role="tab" aria-selected="false">Kupon Rahasia</button>
+            <button type="button" class="seg-btn" data-gift-tab="letters" role="tab" aria-selected="false">5 Surat <em id="letters-count">0/5</em></button>
+          </div>
+        </div>
+
+        <div class="gift-pane" id="gift-pane-wheel">
+          <div class="wheel-layout">
+            <div class="wheel-stage">
+              <div class="wheel-pointer" id="wheel-pointer" aria-hidden="true">
+                <svg viewBox="0 0 28 32" width="26" height="30">
+                  <path d="M14 30 L3 7 A11 11 0 0 1 25 7 Z" fill="#962955" stroke="#fdf7f9" stroke-width="2"/>
+                  <circle cx="14" cy="11" r="3.5" fill="#e8c89e"/>
+                </svg>
+              </div>
+              <canvas id="wheel-canvas" class="wheel-canvas" width="360" height="360" aria-label="Roda keberuntungan hadiah manja"></canvas>
+            </div>
+            <div class="wheel-info">
+              <p class="cute-tag">Putar sepuasnya</p>
+              <h3 id="wheel-result-title">Siap dapet hadiah manja apa hari ini, sayang?</h3>
+              <p class="body-copy" id="wheel-result-desc">
+                Pencet tombol putar di bawah ya ayy—apa pun yang keluar bisa langsung kamu klaim ke WhatsApp aku sekarang juga!
+              </p>
+              <div class="wheel-actions">
+                <button type="button" id="spin-wheel-btn" class="btn-dream">Putar Roda Hadiah</button>
+                <button type="button" id="claim-prize-btn" class="btn-soft-pink" hidden>Klaim ke WhatsApp</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gift-pane" id="gift-pane-coupons" hidden>
+          <p class="pane-hint">Gosok lapisan rose-gold pakai jari atau mouse buat membuka hadiahnya.</p>
+          <div class="coupon-grid" id="coupon-grid"></div>
+        </div>
+
+        <div class="gift-pane" id="gift-pane-letters" hidden>
+          <div class="envelope-grid" id="envelope-grid"></div>
+          <article class="secret-card" id="secret-card" hidden aria-live="polite">
+            <p class="cute-tag">Semua 5 amplop sudah terbuka</p>
+            <h3 id="secret-title"></h3>
+            <p id="secret-body"></p>
+            <p class="secret-sign" id="secret-sign"></p>
+            <div class="secret-actions">
+              <button type="button" id="save-secret-card-btn" class="btn-soft-pink btn-secret-save">
+                Simpan kartu surat
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROOM 5: RUANG MANJA (Napas Lily + Kompres Hangat + Pesan WA)
+         =================================================================== -->
+    <section class="room" id="room-care" data-room="care" aria-labelledby="care-title">
+      <div class="room-inner care-room-grid">
+        <div class="care-left-col">
+          <div class="cozy-card breathe-mini">
+            <div class="breathe-orb-wrap" id="breathe-visual" data-phase="idle">
+              <span class="b-ring r1"></span>
+              <span class="b-ring r2"></span>
+              <div class="b-center">
+                <img src="assets/hero-lily-4k.jpg" alt="" aria-hidden="true" />
+              </div>
+            </div>
+            <div class="breathe-copy" aria-live="polite">
+              <h3>Napas 4 · 2 · 6</h3>
+              <p id="breathe-cue">Biar tegang di perut pelan-pelan reda.</p>
+              <div class="inline-row">
+                <button type="button" id="breathe-btn" class="btn-dream btn-sm">Mulai napas</button>
+                <span class="tiny-meta" id="breathe-timer">12 detik / siklus</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cozy-card hug-mini" id="hug-card">
+            <div class="hug-warmth-wash" id="hug-warmth-wash" aria-hidden="true"></div>
+            <button type="button" id="hug-pad" class="hug-btn-circle" aria-label="Tekan dan tahan untuk terima pelukan jarak jauh">
+              <span class="hug-fill" id="hug-fill"></span>
+              <span class="hug-txt"><strong id="hug-percent">Tahan</strong><small id="hug-sub">peluk jauh</small></span>
+            </button>
+            <div class="hug-copy">
+              <h3 id="hug-result-title">Peluk jarak jauh</h3>
+              <p id="hug-result-message">Tekan dan tahan lingkaran ini sampai 100% buat terima pelukan hangat dari jauh ya, sayang.</p>
+            </div>
+          </div>
+
+          <div class="cozy-card care-checklist-card" id="care-checklist-card">
+            <div class="care-check-head">
+              <div>
+                <p class="cute-tag">Pengingat lembut hari ini</p>
+                <h3>Pelan-pelan jaga diri ya, sayang</h3>
+              </div>
+              <span class="ctrl-count" id="care-check-count">0/4</span>
+            </div>
+            <div class="care-check-list" id="care-check-list" role="group" aria-label="Check-in lembut hari pertama"></div>
+            <p class="small-status care-check-note" id="care-check-note" aria-live="polite">
+              Centang pelan-pelan yang udah sempat dilakukan aja ya ayy, nggak usah dipaksa.
+            </p>
+          </div>
+        </div>
+
+        <div class="cozy-card wa-concierge">
+          <p class="cute-tag">Pesan Manja dari Jauh</p>
+          <h2 class="section-title" id="care-title">Perutnya gimana &amp; lagi pengen apa, ayy?</h2>
+
+          <p class="ctrl-label">Kondisi perut sekarang:</p>
+          <div class="cramp-pills" id="cramp-pills" role="radiogroup" aria-label="Tingkat sakit perut"></div>
+
+          <div class="cramp-reply" aria-live="polite">
+            <strong id="cramp-title"></strong>
+            <p id="cramp-message"></p>
+            <span id="cramp-tip"></span>
+          </div>
+
+          <p class="ctrl-label">Pencet aja yang lagi sayang butuhin:</p>
+          <div class="request-chips" id="request-chips" role="group" aria-label="Pilihan pesan manja"></div>
+
+          <input
+            type="text"
+            id="custom-wish"
+            class="cute-input"
+            placeholder="Atau tulis permintaan khusus kamu di sini (opsional)..."
+            maxlength="140"
+          />
+
+          <button type="button" id="send-wa-btn" class="btn-dream full-w">
+            Kirim ke WhatsApp aku
+          </button>
+          <p class="small-status" id="request-feedback" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Persistent Global Liquid Glass Music Drawer (stays mounted across ALL 5 rooms so music NEVER stops!) -->
+  <aside id="global-music-dock" class="global-music-dock is-collapsed" aria-label="Pemutar lagu penuh">
+    <div class="global-music-head">
+      <div class="global-music-title-wrap">
+        <span class="global-music-dot" aria-hidden="true"></span>
+        <strong id="drawer-spotify-label">Lana Del Rey — Young And Beautiful</strong>
+      </div>
+      <div class="global-music-actions">
+        <div class="music-source-switch" role="group" aria-label="Pilih sumber pemutar">
+          <button type="button" class="src-pill is-active" data-music-source="youtube" aria-pressed="true">Full</button>
+          <button type="button" class="src-pill" data-music-source="spotify" aria-pressed="false">Spotify</button>
+        </div>
+        <button type="button" id="music-drawer-close" class="drawer-close-btn" aria-label="Perkecil pemutar lagu">Perkecil</button>
+      </div>
+    </div>
+    <div class="spotify-track-pills drawer-track-pills" id="drawer-track-pills" role="tablist" aria-label="Ganti lagu"></div>
+
+    <!-- Built-in HTML5 Liquid Glass Audio Player (full local MP3, zero cutoff, continuous across all 5 rooms) -->
+    <div id="local-music-box" class="local-music-box" hidden>
+      <div class="local-music-controls">
+        <button type="button" id="local-music-prev" class="local-music-nav-btn" aria-label="Lagu sebelumnya" title="Lagu sebelumnya">⏮</button>
+        <button type="button" id="local-music-play" class="vn-play-btn local-play-btn" aria-label="Putar atau jeda lagu" aria-pressed="false">▶</button>
+        <button type="button" id="local-music-next" class="local-music-nav-btn" aria-label="Lagu berikutnya" title="Lagu berikutnya">⏭</button>
+      </div>
+      <div class="local-music-meta">
+        <div class="vn-progress-row">
+          <div id="local-music-track" class="vn-track is-seekable" role="slider" aria-label="Geser posisi lagu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <i id="local-music-fill"></i>
+          </div>
+          <span class="vn-time" id="local-music-time">00:00 / 00:00</span>
+        </div>
+        <div class="local-music-extras">
+          <label class="music-vol-wrap" title="Atur lembutnya suara lagu">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 010 7.07"></path>
+            </svg>
+            <input type="range" id="local-music-vol" min="0.1" max="1" step="0.05" value="0.85" aria-label="Volume lagu" />
+          </label>
+          <button type="button" id="local-music-sleep" class="music-sleep-btn" aria-pressed="false" title="Matikan lagu pelan-pelan otomatis saat ketiduran">
+            ☾ Tidur: Mati
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <iframe
+      id="spotify-iframe"
+      class="spotify-iframe is-youtube"
+      title="Pemutar lagu penuh"
+      height="168"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+      referrerpolicy="strict-origin-when-cross-origin"
+      loading="lazy"
+    ></iframe>
+    <div class="global-music-foot">
+      <span class="global-music-note">Muter penuh &amp; tetap jalan walau pindah ruangan.</span>
+      <a id="drawer-spotify-open" class="drawer-open-link" href="https://open.spotify.com/track/2nMeu6UenVvwUktBCpLMK9" target="_blank" rel="noopener">Spotify ↗</a>
+    </div>
+  </aside>
+
+  <!-- Refined Floating Bottom Room Dock -->
+  <nav class="room-dock" aria-label="Pilih ruang taman lily">
+    <button type="button" class="dock-tab is-active" data-room-target="home" aria-current="page">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3c2.4 3.6 3 7 0 9.6-3-2.6-2.4-6 0-9.6z"></path>
+        <path d="M12 12.6c3.6-2.2 7-2.6 9.4 0-2.6 2.8-6 2.2-9.4 0z"></path>
+        <path d="M12 12.6c-3.6-2.2-7-2.6-9.4 0 2.6 2.8 6 2.2 9.4 0z"></path>
+        <path d="M12 12.6c2.2 3.2 2.6 6.2 0 8.4-2.6-2.2-2.2-5.2 0-8.4z"></path>
+      </svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" class="dock-tab" data-room-target="play">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="6"></rect>
+        <path d="M8 12h4M10 10v4"></path>
+        <circle cx="16.5" cy="11" r="1" fill="currentColor"></circle>
+        <circle cx="18.5" cy="13" r="1" fill="currentColor"></circle>
+      </svg>
+      <span>Main</span>
+    </button>
+    <button type="button" class="dock-tab" data-room-target="chat">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+      </svg>
+      <span>Chat</span>
+    </button>
+    <button type="button" class="dock-tab" data-room-target="gifts">
+      <span class="dock-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+          <path d="M12 8v13M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"></path>
+          <path d="M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"></path>
+        </svg>
+        <i class="dock-badge" id="gifts-dock-badge" hidden></i>
+      </span>
+      <span>Hadiah</span>
+    </button>
+    <button type="button" class="dock-tab is-accent" data-room-target="care">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"></path>
+      </svg>
+      <span>Manja</span>
+    </button>
+  </nav>
+
+  <!-- Sender Personalization Modal -->
+  <dialog id="customizer-dialog" class="cute-dialog" aria-labelledby="customizer-title">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <div>
+          <p class="cute-tag">Khusus pengirim</p>
+          <h2 id="customizer-title">Atur nama &amp; nomor WA</h2>
+        </div>
+        <button type="button" id="close-customizer" class="dialog-close" aria-label="Tutup">&times;</button>
+      </div>
+      <p class="dialog-desc">Isi nama panggilan dia dan nomor WhatsApp kamu, lalu salin link khususnya buat dikirim.</p>
+      <label class="field-wrap">
+        <span>Nama panggilan dia</span>
+        <input type="text" id="cfg-her-name" class="cute-input" placeholder="Sayang" maxlength="40" />
+      </label>
+      <label class="field-wrap">
+        <span>Nama panggilan kamu</span>
+        <input type="text" id="cfg-sender-name" class="cute-input" placeholder="Aku" maxlength="40" />
+      </label>
+      <label class="field-wrap">
+        <span>Nomor WhatsApp kamu (628...)</span>
+        <input type="tel" id="cfg-wa-number" class="cute-input" placeholder="6281234567890" maxlength="20" />
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="apply-customizer" class="btn-dream">Simpan</button>
+        <button type="button" id="copy-share-link" class="btn-soft-pink">Salin link untuk dia</button>
+      </div>
+      <p class="small-status" id="customizer-status" aria-live="polite"></p>
+    </div>
+  </dialog>
+
+  <!-- Polaroid Zoom Lightbox Dialog -->
+  <dialog id="polaroid-lightbox" class="cute-dialog polaroid-lightbox" aria-labelledby="lb-date">
+    <div class="lb-inner">
+      <button type="button" id="close-lightbox" class="dialog-close lb-close" aria-label="Tutup foto">&times;</button>
+      <img id="lb-img" src="" alt="" />
+      <span class="polaroid-date lb-date" id="lb-date"></span>
+      <p class="polaroid-cap lb-cap" id="lb-cap"></p>
+    </div>
+  </dialog>
+
+  <!-- Floating Production Toast Notification -->
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="store.js?v=72"></script>
+  <script src="config.js?v=72"></script>
+  <script src="games.js?v=72"></script>
+  <script src="puzzle.js?v=72"></script>
+  <script type="module" src="bouquet-3d.js?v=72"></script>
+  <script src="app.js?v=72"></script>
+</body>
+</html>
