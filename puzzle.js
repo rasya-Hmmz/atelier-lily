@@ -1,13 +1,14 @@
 /**
  * Atelier Lily Pink — Authentic Real-World Open-Tabletop Jigsaw Engine ("Puzzle Kenangan")
- * Built for genuine jigsaw difficulty & tactile satisfaction:
- * - Zero "hot/cold" drag spoiler silhouettes & zero piece-cutout outlines on the board!
- * - True 90° piece rotation (pieces spawn randomly rotated 0°/90°/180°/270°; tap/click, right-click, or press R/Space to rotate 90° CW)
- * - True neighbor-to-neighbor cluster snapping ANYWHERE on the open table (connected clusters drag & rotate together as one unit!)
- * - Tight, realistic alignment tolerance (requires true visual matching + upright 0° orientation to lock onto the board)
- * - Smooth Table Zoom (100% – 220%) & Drag-to-Pan for comfortable 4x4 up to 10x10 (100 pieces!) play
- * - Non-spoiler Smart "Petunjuk" (highlights a matching pair on the table instead of spoiling the board slot!)
- * - Mode Redup (dark velvet craft mat) aware + 60fps offscreen sprite & locked-board caching
+ * Mobile-first 60fps architecture:
+ * - Single shared GPU Sprite Atlas (1 texture for up to 200 pieces — zero canvas exhaustion / OOM!)
+ * - Pre-scaled artwork cache + cached static tabletop mat (zero per-frame 4K rescaling or 500-dot loops)
+ * - Zero ctx.shadowBlur inside the render loop (pre-baked die-cut cardboard shadow in atlas)
+ * - Coalesced requestAnimationFrame rendering + separate 1s timer interval (0% idle CPU/GPU!)
+ * - Incremental locked-board cache + O(1) edge-group visibility + mobile scroll-jitter guard
+ * - 9 up to 200 pieces (3×3..10×10, 15×10 = 150, 20×10 = 200) with smooth zoom up to 280%
+ * - True neighbor-to-neighbor cluster snapping anywhere on the open table (upright, zero rotation)
+ * - Silky native vertical scrolling on empty tabletop space at 100% zoom
  */
 (() => {
   const PUZZLE_ARTWORKS = [
@@ -65,6 +66,7 @@
   const STORAGE_BEST_PREFIX = "atelier_lily_jigsaw_best_v3_";
   const STORAGE_SOLVED_KEY = "atelier_lily_puzzle_solved_v1";
   const TAB_PAD_RATIO = 0.30;
+  const MAX_ATLAS_PX = 2048;
 
   function formatDuration(sec) {
     const s = Math.max(0, Math.floor(sec));
@@ -108,21 +110,10 @@
     return path;
   }
 
-  /**
-   * Exact table offset (dx, dy) for a grid delta (dc, dr) rotated clockwise by rot * 90°.
-   */
-  function rotatedGridOffset(dc, dr, rot, cell) {
-    const r = ((rot % 4) + 4) % 4;
-    if (r === 1) return { dx: -dr * cell, dy: dc * cell };
-    if (r === 2) return { dx: -dc * cell, dy: -dr * cell };
-    if (r === 3) return { dx: dr * cell, dy: -dc * cell };
-    return { dx: dc * cell, dy: dr * cell };
-  }
-
   function initPuzzleGame(hooks = {}) {
     const canvas = document.getElementById("puzzle-canvas");
     if (!canvas) return null;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
 
     const movesEl = document.getElementById("puzzle-moves");
     const matchedEl = document.getElementById("puzzle-matched");
@@ -155,7 +146,16 @@
     const winReplayBtn = document.getElementById("puzzle-win-replay");
     const winNextBtn = document.getElementById("puzzle-win-next");
 
-    // Offscreen cache of locked board pieces (fast single blit per frame even at 10x10!)
+    // Fixed, reusable offscreen caches (TOTAL 4 small GPU canvases even at 200 pieces!)
+    const bgCache = document.createElement("canvas");
+    const bgCtx = bgCache.getContext("2d", { alpha: false });
+
+    const artCache = document.createElement("canvas");
+    const artCtx = artCache.getContext("2d", { alpha: false });
+
+    const atlasCanvas = document.createElement("canvas");
+    const atlasCtx = atlasCanvas.getContext("2d");
+
     const lockedCache = document.createElement("canvas");
     const lockedCtx = lockedCache.getContext("2d");
 
@@ -164,12 +164,14 @@
     const imgReady = {};
     PUZZLE_ARTWORKS.forEach((art) => {
       const im = new Image();
+      im.decoding = "async";
       im.onload = () => {
         imgReady[art.id] = true;
-        if (PUZZLE_ARTWORKS[activeArtIdx].id === art.id) {
-          rebuildPieceSprites();
+        if (PUZZLE_ARTWORKS[activeArtIdx].id === art.id && visible) {
+          rebuildArtCache();
+          rebuildSpriteAtlas();
           rebuildLockedCache();
-          requestRender();
+          scheduleRender();
         }
       };
       im.src = art.src;
@@ -177,7 +179,7 @@
     });
 
     let activeArtIdx = 0;
-    let levelIdx = 1; // Default: 4×4 (16 keping), up to 15×10 (150 keping) & 20×10 (200 keping)!
+    let levelIdx = 1; // Default: 4×4 (16 keping), up to 15×10 (150 keping) & 20×10 (200 keping)
     let gridCols = PUZZLE_LEVELS[levelIdx].cols;
     let gridRows = PUZZLE_LEVELS[levelIdx].rows;
     let activeFilter = "all"; // "all" | "edges"
@@ -190,25 +192,37 @@
     let boardY = 34;
     let boardW = 380;
     let boardH = 380;
+    let cachesBuilt = false;
+    let cachesDimState = null;
+
+    // Atlas metrics (shared across all pieces)
+    let atlasTileCss = 64;
+    let atlasTilePx = 64;
+    let atlasOx = 16;
+    let atlasOy = 16;
+    let atlasCols = 4;
 
     // Camera zoom & pan
     let zoom = 1;
     let panX = 0;
     let panY = 0;
 
-    // Piece state: loose pieces can connect into clusters via `groupId` & share exact `rot` (0..3)
+    // Piece state & O(1) edge-group lookup
     let pieces = [];
     let looseOrder = []; // Z-order of loose piece IDs (last = topmost)
+    let edgeGroupIds = new Set();
+    let lockedCount = 0;
     let moves = 0;
     let elapsedSec = 0;
     let timerRunning = false;
+    let timerAnchorMs = 0;
+    let timerIntervalId = null;
     let started = false;
     let solved = false;
     let visible = false;
 
     let selectedGroupId = null;
     let dragState = null;
-    // dragState = { mode: 'group'|'pan', pointerId, pointerType, groupId, anchorId, offsets: [{id, dx, dy}], startClientX, startClientY, moved, startPanX, startPanY }
     let scatterAnims = []; // [{ pieceId, fromX, fromY, toX, toY, t }]
     let hintState = null; // { pieceIds: [id1, id2?], ttl }
     let peekActive = false;
@@ -219,6 +233,7 @@
 
     let rafId = null;
     let lastTs = 0;
+    let renderDirty = false;
     let winOverlayTimer = null;
 
     let solvedArtSet = new Set();
@@ -227,6 +242,12 @@
       if (Array.isArray(savedSolved)) solvedArtSet = new Set(savedSolved);
     } catch {
       // Ignore
+    }
+
+    function getCanvasDpr() {
+      const raw = window.devicePixelRatio || 1;
+      const isCompact = window.innerWidth <= 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      return Math.min(raw, isCompact ? 1.5 : 1.75);
     }
 
     function bestStorageKey() {
@@ -267,12 +288,46 @@
       renderArtButtons();
     }
 
+    // Separate lightweight 1s wall-clock timer (NEVER wakes up canvas rAF when idle!)
+    function startClock() {
+      if (timerRunning || solved) return;
+      timerRunning = true;
+      timerAnchorMs = Date.now() - elapsedSec * 1000;
+      if (timerIntervalId === null) {
+        timerIntervalId = window.setInterval(() => {
+          if (!timerRunning || !visible || solved) return;
+          elapsedSec = Math.max(0, (Date.now() - timerAnchorMs) / 1000);
+          if (timeEl) timeEl.textContent = formatDuration(elapsedSec);
+        }, 500);
+      }
+    }
+
+    function stopClock() {
+      if (timerRunning) {
+        elapsedSec = Math.max(0, (Date.now() - timerAnchorMs) / 1000);
+        timerRunning = false;
+      }
+      if (timerIntervalId !== null) {
+        window.clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+    }
+
+    function rebuildEdgeGroupSet() {
+      edgeGroupIds.clear();
+      for (let i = 0; i < pieces.length; i++) {
+        const p = pieces[i];
+        if (p.state === "loose" && p.isEdge) {
+          edgeGroupIds.add(p.groupId);
+        }
+      }
+    }
+
     function computeTableLayout() {
       isLandscape = tableW / Math.max(1, tableH) >= 1.16;
       const ratio = gridCols / Math.max(1, gridRows);
       if (isLandscape) {
         const maxH = Math.max(150, tableH - 46);
-        // Slightly wider board share for panoramic 15x10 (150) & 20x10 (200) puzzles while leaving rich left/right trays
         const maxW = Math.max(180, tableW * (ratio > 1.25 ? 0.54 : 0.44));
         const cell = Math.min(maxW / gridCols, maxH / gridRows);
         boardW = Math.max(120, Math.round(cell * gridCols));
@@ -315,13 +370,10 @@
       return out;
     }
 
+    // O(1) visibility check — zero inner loops!
     function isPieceVisibleOnTable(p) {
       if (!p || p.state !== "loose") return false;
-      if (activeFilter === "edges") {
-        // Keep a cluster visible if ANY piece inside it is an edge piece
-        const grp = getGroupMembers(p.groupId);
-        return grp.some((m) => m.isEdge);
-      }
+      if (activeFilter === "edges") return edgeGroupIds.has(p.groupId);
       return true;
     }
 
@@ -342,15 +394,8 @@
       return { sx, sy, sw, sh };
     }
 
-    function countLocked() {
-      let c = 0;
-      for (let i = 0; i < pieces.length; i++) {
-        if (pieces[i].state === "locked") c += 1;
-      }
-      return c;
-    }
-
     function countVisibleLoose() {
+      if (activeFilter !== "edges") return pieces.length - lockedCount;
       let c = 0;
       for (let i = 0; i < pieces.length; i++) {
         if (isPieceVisibleOnTable(pieces[i])) c += 1;
@@ -388,7 +433,7 @@
       panY = anchorScreenY - tableH / 2 - (worldY - tableH / 2) * zoom;
       clampPan();
       updateZoomUi();
-      requestRender();
+      scheduleRender();
     }
 
     function clientToWorld(clientX, clientY) {
@@ -423,7 +468,8 @@
       let minY = Infinity;
       let maxX = -Infinity;
       let maxY = -Infinity;
-      for (const m of members) {
+      for (let i = 0; i < members.length; i++) {
+        const m = members[i];
         if (m.tx < minX) minX = m.tx;
         if (m.ty < minY) minY = m.ty;
         if (m.tx + cell > maxX) maxX = m.tx + cell;
@@ -437,9 +483,9 @@
       else if (maxY > tableH - margin) shiftY = tableH - margin - maxY;
 
       if (shiftX !== 0 || shiftY !== 0) {
-        for (const m of members) {
-          m.tx += shiftX;
-          m.ty += shiftY;
+        for (let i = 0; i < members.length; i++) {
+          members[i].tx += shiftX;
+          members[i].ty += shiftY;
         }
       }
     }
@@ -460,32 +506,6 @@
       looseOrder = kept.concat(moved);
     }
 
-    /**
-     * Rotate an entire loose group 90° clockwise around `pivotPiece` (maintains exact grid offsets!).
-     */
-    function rotateGroupClockwise(groupId, pivotPiece) {
-      const members = getGroupMembers(groupId);
-      if (!members.length) return;
-      const { cell } = getCellMetrics();
-      const pivot = pivotPiece || members[0];
-      const nextRot = (pivot.rot + 1) % 4;
-      const px = pivot.tx;
-      const py = pivot.ty;
-
-      for (const m of members) {
-        m.rot = nextRot;
-        const off = rotatedGridOffset(m.col - pivot.col, m.row - pivot.row, nextRot, cell);
-        m.tx = px + off.dx;
-        m.ty = py + off.dy;
-      }
-      clampGroupToTable(members);
-      hooks.onTone?.(540 + nextRot * 36, 0.14, 0.015);
-      hooks.onVibrate?.(8);
-    }
-
-    /**
-     * Re-align every member of a group from its first member using exact rotated offsets (prevents drift on resize).
-     */
     function normalizeGroupGeometry(groupId) {
       const members = getGroupMembers(groupId);
       if (members.length <= 1) return;
@@ -493,17 +513,15 @@
       const anchor = members[0];
       for (let i = 1; i < members.length; i++) {
         const m = members[i];
-        m.rot = anchor.rot;
-        const off = rotatedGridOffset(m.col - anchor.col, m.row - anchor.row, anchor.rot, cell);
-        m.tx = anchor.tx + off.dx;
-        m.ty = anchor.ty + off.dy;
+        m.tx = anchor.tx + (m.col - anchor.col) * cell;
+        m.ty = anchor.ty + (m.row - anchor.row) * cell;
       }
       clampGroupToTable(members);
     }
 
     /**
-     * Scatter loose groups/pieces cleanly into open tabletop zones outside the board!
-     * Already-connected clusters stay completely intact as units.
+     * Scatter loose groups/pieces cleanly into open tabletop zones outside the board.
+     * Connected clusters stay intact as single units.
      */
     function scatterLoosePieces(animate = false) {
       const seenGroups = new Set();
@@ -569,7 +587,6 @@
         const usableH = Math.max(1, z.h - cell);
         const stepX = cols > 1 ? usableW / (cols - 1) : 0;
         const stepY = rows > 1 ? usableH / (rows - 1) : 0;
-        // Tidy mini-grid in portrait mobile mode (zero messy clutter on 4x4!)
         const jitterFactor = !isLandscape ? 0.04 : count > 80 ? 0.12 : 0.22;
         const jitterX = Math.min(cell * jitterFactor, stepX * jitterFactor);
         const jitterY = Math.min(cell * jitterFactor, stepY * jitterFactor);
@@ -589,7 +606,6 @@
           const dx = targetAnchor.x - anchor.tx;
           const dy = targetAnchor.y - anchor.ty;
 
-          // Compute shifted target positions and keep entire cluster within table bounds
           const nextPos = grp.map((m) => ({ m, x: m.tx + dx, y: m.ty + dy }));
           let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
           for (const np of nextPos) {
@@ -620,7 +636,7 @@
       if (animate && scatterAnims.length) {
         ensureLoop();
       } else {
-        requestRender();
+        scheduleRender();
       }
     }
 
@@ -638,10 +654,9 @@
 
     function updateHud() {
       const total = gridCols * gridRows;
-      const locked = countLocked();
       const looseVis = countVisibleLoose();
       if (movesEl) movesEl.textContent = String(moves);
-      if (matchedEl) matchedEl.textContent = `${locked}/${total}`;
+      if (matchedEl) matchedEl.textContent = `${lockedCount}/${total}`;
       if (timeEl) timeEl.textContent = formatDuration(elapsedSec);
       const best = readBest();
       if (bestEl) bestEl.textContent = best ? formatDuration(best.sec) : "—";
@@ -649,7 +664,7 @@
         looseCountEl.textContent =
           activeFilter === "edges"
             ? `${looseVis} pinggir di meja`
-            : `${total - locked} di meja`;
+            : `${total - lockedCount} di meja`;
       }
     }
 
@@ -695,36 +710,142 @@
       });
     }
 
-    function renderPieceToContext(targetCtx, piece, ox, oy, cell, withBevel = true) {
+    // -------------------------------------------------------------------------
+    // High-Performance Offscreen Caches (4 Fixed Canvases Total — Zero OOM!)
+    // -------------------------------------------------------------------------
+
+    function rebuildBgCache() {
+      const isDim = document.body.classList.contains("is-dim");
+      cachesDimState = isDim;
+      const dpr = getCanvasDpr();
+      const pxW = Math.max(1, Math.round(tableW * dpr));
+      const pxH = Math.max(1, Math.round(tableH * dpr));
+      if (bgCache.width !== pxW || bgCache.height !== pxH) {
+        bgCache.width = pxW;
+        bgCache.height = pxH;
+      }
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Soft luxury felt/linen craft tabletop
+      const bgGrad = bgCtx.createRadialGradient(
+        tableW * 0.5,
+        tableH * 0.45,
+        Math.min(tableW, tableH) * 0.1,
+        tableW * 0.5,
+        tableH * 0.5,
+        Math.max(tableW, tableH) * 0.72
+      );
+      if (isDim) {
+        bgGrad.addColorStop(0, "#2b1d26");
+        bgGrad.addColorStop(0.65, "#22161e");
+        bgGrad.addColorStop(1, "#191016");
+      } else {
+        bgGrad.addColorStop(0, "#fffcfd");
+        bgGrad.addColorStop(0.65, "#f9edf2");
+        bgGrad.addColorStop(1, "#efe0e7");
+      }
+      bgCtx.fillStyle = bgGrad;
+      bgCtx.fillRect(0, 0, tableW, tableH);
+
+      // Subtle dotted craft mat grid (drawn ONCE into cache, never per frame!)
+      const dotStep = 26;
+      bgCtx.fillStyle = isDim ? "rgba(235, 168, 195, 0.11)" : "rgba(184, 128, 152, 0.14)";
+      for (let gx = 16; gx < tableW; gx += dotStep) {
+        for (let gy = 16; gy < tableH; gy += dotStep) {
+          bgCtx.fillRect(gx, gy, 1.4, 1.4);
+        }
+      }
+
+      // Outer frame soft shadow (drawn ONCE into cache!)
+      bgCtx.save();
+      bgCtx.shadowColor = isDim ? "rgba(0, 0, 0, 0.36)" : "rgba(102, 34, 64, 0.10)";
+      bgCtx.shadowBlur = 16;
+      bgCtx.shadowOffsetY = 5;
+      bgCtx.fillStyle = isDim ? "rgba(44, 30, 39, 0.94)" : "rgba(255, 253, 254, 0.88)";
+      bgCtx.beginPath();
+      if (bgCtx.roundRect) {
+        bgCtx.roundRect(boardX - 8, boardY - 8, boardW + 16, boardH + 16, 16);
+      } else {
+        bgCtx.rect(boardX - 8, boardY - 8, boardW + 16, boardH + 16);
+      }
+      bgCtx.fill();
+      bgCtx.restore();
+
+      bgCtx.save();
+      bgCtx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.38)" : "rgba(198, 151, 108, 0.48)";
+      bgCtx.lineWidth = 1.4;
+      bgCtx.beginPath();
+      if (bgCtx.roundRect) {
+        bgCtx.roundRect(boardX - 8, boardY - 8, boardW + 16, boardH + 16, 16);
+      } else {
+        bgCtx.rect(boardX - 8, boardY - 8, boardW + 16, boardH + 16);
+      }
+      bgCtx.stroke();
+
+      bgCtx.fillStyle = isDim ? "rgba(32, 21, 28, 0.94)" : "rgba(253, 247, 250, 0.92)";
+      bgCtx.fillRect(boardX, boardY, boardW, boardH);
+      bgCtx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.28)" : "rgba(198, 151, 108, 0.34)";
+      bgCtx.lineWidth = 1.1;
+      bgCtx.strokeRect(boardX, boardY, boardW, boardH);
+      bgCtx.restore();
+    }
+
+    // Pre-crop & pre-scale the source photo ONCE to board resolution (instead of 200× 4K draws!)
+    function rebuildArtCache() {
+      const dpr = getCanvasDpr();
+      const pxW = Math.max(1, Math.round(boardW * dpr));
+      const pxH = Math.max(1, Math.round(boardH * dpr));
+      if (artCache.width !== pxW || artCache.height !== pxH) {
+        artCache.width = pxW;
+        artCache.height = pxH;
+      }
+      artCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
       const art = PUZZLE_ARTWORKS[activeArtIdx];
       const img = imgCache[art.id];
       const ready = imgReady[art.id];
+      if (ready && img.naturalWidth > 0) {
+        const { sx, sy, sw, sh } = getCropRect(img, art);
+        artCtx.drawImage(img, sx, sy, sw, sh, 0, 0, boardW, boardH);
+      } else {
+        const g = artCtx.createLinearGradient(0, 0, boardW, boardH);
+        g.addColorStop(0, "#fae6ee");
+        g.addColorStop(1, "#f2d2e0");
+        artCtx.fillStyle = g;
+        artCtx.fillRect(0, 0, boardW, boardH);
+      }
+    }
+
+    function drawPieceIntoContext(targetCtx, piece, ox, oy, cell, opts = {}) {
+      const { withBevel = true, withBakedShadow = false, isDim = false } = opts;
       const path = buildPiecePath(ox, oy, cell, piece.edges);
+
+      if (withBakedShadow) {
+        // Fast dual-pass die-cut cardboard shadow (ZERO shadowBlur — instant on mobile!)
+        targetCtx.save();
+        targetCtx.translate(0, 2.6);
+        targetCtx.fillStyle = isDim ? "rgba(0, 0, 0, 0.22)" : "rgba(74, 24, 48, 0.11)";
+        targetCtx.fill(path);
+        targetCtx.translate(0, -1.3);
+        targetCtx.fillStyle = isDim ? "rgba(0, 0, 0, 0.34)" : "rgba(74, 24, 48, 0.17)";
+        targetCtx.fill(path);
+        targetCtx.restore();
+      }
 
       targetCtx.save();
       targetCtx.clip(path);
 
-      if (ready && img.naturalWidth > 0) {
-        const { sx, sy, sw, sh } = getCropRect(img, art);
-        const fullX = ox - piece.col * cell;
-        const fullY = oy - piece.row * cell;
-        const fullW = cell * gridCols;
-        const fullH = cell * gridRows;
-        targetCtx.drawImage(img, sx, sy, sw, sh, fullX, fullY, fullW, fullH);
-      } else {
-        const g = targetCtx.createLinearGradient(ox, oy, ox + cell, oy + cell);
-        g.addColorStop(0, "#fae6ee");
-        g.addColorStop(1, "#f2d2e0");
-        targetCtx.fillStyle = g;
-        targetCtx.fillRect(ox - cell * 0.35, oy - cell * 0.35, cell * 1.7, cell * 1.7);
-      }
+      // Blit from pre-scaled artCache (fast GPU copy, never resamples raw 4K photo!)
+      const fullX = ox - piece.col * cell;
+      const fullY = oy - piece.row * cell;
+      targetCtx.drawImage(artCache, 0, 0, artCache.width, artCache.height, fullX, fullY, boardW, boardH);
 
       if (withBevel) {
         const bev = targetCtx.createLinearGradient(ox, oy, ox + cell, oy + cell);
-        bev.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+        bev.addColorStop(0, "rgba(255, 255, 255, 0.20)");
         bev.addColorStop(0.36, "rgba(255, 255, 255, 0)");
         bev.addColorStop(0.74, "rgba(44, 21, 33, 0)");
-        bev.addColorStop(1, "rgba(44, 21, 33, 0.16)");
+        bev.addColorStop(1, "rgba(44, 21, 33, 0.15)");
         targetCtx.fillStyle = bev;
         targetCtx.fillRect(ox - cell * 0.35, oy - cell * 0.35, cell * 1.7, cell * 1.7);
       }
@@ -732,40 +853,75 @@
 
       if (withBevel) {
         targetCtx.save();
-        targetCtx.strokeStyle = "rgba(255, 253, 254, 0.78)";
-        targetCtx.lineWidth = Math.max(0.85, Math.min(1.6, cell * 0.028));
+        targetCtx.strokeStyle = "rgba(255, 253, 254, 0.76)";
+        targetCtx.lineWidth = Math.max(0.75, Math.min(1.5, cell * 0.028));
         targetCtx.stroke(path);
         targetCtx.strokeStyle = "rgba(92, 34, 58, 0.34)";
-        targetCtx.lineWidth = Math.max(0.65, Math.min(1.15, cell * 0.018));
+        targetCtx.lineWidth = Math.max(0.55, Math.min(1.1, cell * 0.018));
         targetCtx.stroke(path);
         targetCtx.restore();
       }
     }
 
-    function rebuildPieceSprites() {
+    // Bake ALL pieces (9..200) into ONE single GPU Sprite Atlas (max 2048×2048 px)!
+    function rebuildSpriteAtlas() {
+      if (!pieces.length) return;
+      const isDim = document.body.classList.contains("is-dim");
       const { cell, tabPad } = getCellMetrics();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cssSize = Math.ceil(cell + tabPad * 2 + 4);
-      const pxSize = Math.max(16, Math.round(cssSize * dpr));
-      const ox = tabPad + 2;
-      const oy = tabPad + 2;
+      const shadowPad = 4;
+      const tileCss = Math.ceil(cell + tabPad * 2 + shadowPad * 2);
+      const count = pieces.length;
+      const cols = Math.max(1, Math.ceil(Math.sqrt(count)));
+      const rows = Math.max(1, Math.ceil(count / cols));
 
-      for (let i = 0; i < pieces.length; i++) {
-        const p = pieces[i];
-        const sp = document.createElement("canvas");
-        sp.width = pxSize;
-        sp.height = pxSize;
-        const sCtx = sp.getContext("2d");
-        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        renderPieceToContext(sCtx, p, ox, oy, cell, true);
-        p.spriteCanvas = sp;
-        p.spriteCssSize = cssSize;
-        p.spriteOffset = ox;
+      const maxDpr = getCanvasDpr();
+      const fitDpr = MAX_ATLAS_PX / Math.max(1, cols * tileCss, rows * tileCss);
+      const atlasDpr = Math.max(0.75, Math.min(maxDpr, fitDpr));
+      const tilePx = Math.max(12, Math.floor(tileCss * atlasDpr));
+      const scale = tilePx / tileCss;
+
+      const totalW = cols * tilePx;
+      const totalH = rows * tilePx;
+      if (atlasCanvas.width !== totalW || atlasCanvas.height !== totalH) {
+        atlasCanvas.width = totalW;
+        atlasCanvas.height = totalH;
       }
+
+      atlasCtx.setTransform(1, 0, 0, 1, 0, 0);
+      atlasCtx.clearRect(0, 0, totalW, totalH);
+
+      atlasTileCss = tileCss;
+      atlasTilePx = tilePx;
+      atlasOx = tabPad + shadowPad;
+      atlasOy = tabPad + shadowPad - 1;
+      atlasCols = cols;
+
+      for (let i = 0; i < count; i++) {
+        const p = pieces[i];
+        const ac = i % cols;
+        const ar = Math.floor(i / cols);
+        const sx = ac * tilePx;
+        const sy = ar * tilePx;
+        p.ax = sx;
+        p.ay = sy;
+        // Cache centered Path2D once per resize for O(1) drag-shadow / selection / hint outlines
+        p.localPath = buildPiecePath(-cell / 2, -cell / 2, cell, p.edges);
+
+        atlasCtx.save();
+        atlasCtx.translate(sx, sy);
+        atlasCtx.scale(scale, scale);
+        drawPieceIntoContext(atlasCtx, p, atlasOx, atlasOy, cell, {
+          withBevel: true,
+          withBakedShadow: true,
+          isDim
+        });
+        atlasCtx.restore();
+      }
+      cachesBuilt = true;
     }
 
     function rebuildLockedCache() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const dpr = getCanvasDpr();
       const pxW = Math.max(1, Math.round(boardW * dpr));
       const pxH = Math.max(1, Math.round(boardH * dpr));
       if (lockedCache.width !== pxW || lockedCache.height !== pxH) {
@@ -775,12 +931,37 @@
       lockedCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       lockedCtx.clearRect(0, 0, boardW, boardH);
 
+      if (lockedCount === 0) return;
       const { cell } = getCellMetrics();
       for (let i = 0; i < pieces.length; i++) {
         const p = pieces[i];
         if (p.state !== "locked") continue;
-        renderPieceToContext(lockedCtx, p, p.col * cell, p.row * cell, cell, !solved);
+        drawPieceIntoContext(lockedCtx, p, p.col * cell, p.row * cell, cell, {
+          withBevel: !solved,
+          withBakedShadow: false
+        });
       }
+    }
+
+    // Fast O(k) incremental update when locking 1+ newly matched pieces onto board!
+    function stampLockedPieces(newlyLocked) {
+      const { cell } = getCellMetrics();
+      const dpr = getCanvasDpr();
+      lockedCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (let i = 0; i < newlyLocked.length; i++) {
+        const p = newlyLocked[i];
+        drawPieceIntoContext(lockedCtx, p, p.col * cell, p.row * cell, cell, {
+          withBevel: true,
+          withBakedShadow: false
+        });
+      }
+    }
+
+    function rebuildAllCaches() {
+      rebuildBgCache();
+      rebuildArtCache();
+      rebuildSpriteAtlas();
+      rebuildLockedCache();
     }
 
     function spawnSparklesAt(cx, cy, count = 12) {
@@ -802,21 +983,21 @@
     }
 
     /**
-     * Lock an entire loose group (1 or more connected pieces) cleanly into the board!
+     * Lock an entire loose group cleanly into the board!
      */
     function lockGroupIntoHome(groupId) {
       const members = getGroupMembers(groupId);
       if (!members.length) return;
       if (!started) {
         started = true;
-        timerRunning = true;
+        startClock();
       }
       const { cell } = getCellMetrics();
       const idSet = new Set();
 
-      for (const p of members) {
+      for (let i = 0; i < members.length; i++) {
+        const p = members[i];
         p.state = "locked";
-        p.rot = 0;
         const home = pieceHomeOrigin(p);
         p.tx = home.x;
         p.ty = home.y;
@@ -824,6 +1005,8 @@
         lockFlashes.push({ pieceId: p.id, t: 0 });
       }
 
+      lockedCount += members.length;
+      edgeGroupIds.delete(groupId);
       looseOrder = looseOrder.filter((id) => !idSet.has(id));
       if (selectedGroupId === groupId) selectedGroupId = null;
       if (hintState && hintState.pieceIds.some((id) => idSet.has(id))) hintState = null;
@@ -839,11 +1022,10 @@
       hooks.onVibrate?.(14);
 
       const total = pieces.length;
-      const done = countLocked();
 
-      if (done >= total) {
+      if (lockedCount >= total) {
         solved = true;
-        timerRunning = false;
+        stopClock();
         peekActive = false;
         hintState = null;
         selectedGroupId = null;
@@ -874,6 +1056,7 @@
           if (solved && winOverlay) winOverlay.classList.remove("is-hidden");
         }, 720);
       } else {
+        stampLockedPieces(members);
         if (activeFilter === "edges" && countVisibleLoose() === 0) {
           activeFilter = "all";
           filterBtns.forEach((b) => {
@@ -883,24 +1066,23 @@
           });
           window.dispatchEvent(new CustomEvent("atelier-liquid-sync"));
           if (statusEl) {
-            statusEl.textContent = `Semua pinggiran udah terkunci! Sisa keping tengah langsung muncul di meja (${done}/${total}).`;
+            statusEl.textContent = `Semua pinggiran udah terkunci! Sisa keping tengah langsung muncul di meja (${lockedCount}/${total}).`;
           }
         } else if (statusEl) {
           statusEl.textContent =
             members.length > 1
-              ? `Keren banget! Blok ${members.length} keping langsung terkunci pas di papan (${done}/${total}).`
-              : `Pas banget! ${done}/${total} keping udah terkunci di papan.`;
+              ? `Keren banget! Blok ${members.length} keping langsung terkunci pas di papan (${lockedCount}/${total}).`
+              : `Pas banget! ${lockedCount}/${total} keping udah terkunci di papan.`;
         }
       }
 
-      rebuildLockedCache();
       updateHud();
-      ensureLoop();
+      scheduleRender();
     }
 
     /**
      * Check if a dropped loose group connects with any matching 4-connected neighbor cluster
-     * anywhere on the open table (same rotation + tight real-jigsaw alignment!).
+     * anywhere on the open table.
      */
     function trySnapGroupToNeighbors(groupId) {
       const { cell } = getCellMetrics();
@@ -908,30 +1090,29 @@
       let currentGroupId = groupId;
       let mergedCount = 0;
 
-      // Loop to handle bridging 2+ clusters in one drop!
       for (let pass = 0; pass < 4; pass++) {
         const members = getGroupMembers(currentGroupId);
         if (!members.length) break;
-        const rot = members[0].rot;
         let foundMatch = null;
 
-        for (const a of members) {
+        for (let i = 0; i < members.length; i++) {
+          const a = members[i];
           const dirs = [
             [a.row - 1, a.col],
             [a.row + 1, a.col],
             [a.row, a.col - 1],
             [a.row, a.col + 1]
           ];
-          for (const [nr, nc] of dirs) {
+          for (let d = 0; d < 4; d++) {
+            const nr = dirs[d][0];
+            const nc = dirs[d][1];
             if (nr < 0 || nr >= gridRows || nc < 0 || nc >= gridCols) continue;
             const b = pieces[nr * gridCols + nc];
             if (!b || b.state !== "loose" || b.groupId === currentGroupId) continue;
             if (!isPieceVisibleOnTable(b)) continue;
-            if (b.rot !== rot) continue;
 
-            const off = rotatedGridOffset(a.col - b.col, a.row - b.row, rot, cell);
-            const expX = b.tx + off.dx;
-            const expY = b.ty + off.dy;
+            const expX = b.tx + (a.col - b.col) * cell;
+            const expY = b.ty + (a.row - b.row) * cell;
             const dist = Math.hypot(a.tx - expX, a.ty - expY);
             if (dist <= tol) {
               foundMatch = { b, shiftX: expX - a.tx, shiftY: expY - a.ty };
@@ -943,12 +1124,17 @@
 
         if (!foundMatch) break;
 
-        // Shift dragged group into exact seamless lock with neighbor cluster `b`
         const targetGroupId = foundMatch.b.groupId;
-        for (const m of members) {
+        const hadEdge = edgeGroupIds.has(currentGroupId);
+        for (let i = 0; i < members.length; i++) {
+          const m = members[i];
           m.tx += foundMatch.shiftX;
           m.ty += foundMatch.shiftY;
           m.groupId = targetGroupId;
+        }
+        if (hadEdge) {
+          edgeGroupIds.delete(currentGroupId);
+          edgeGroupIds.add(targetGroupId);
         }
         currentGroupId = targetGroupId;
         mergedCount += 1;
@@ -966,20 +1152,14 @@
         if (statusEl) {
           statusEl.textContent = `Klik! ${mergedMembers.length} keping tersambung jadi 1 blok — bisa digeser bareng di meja!`;
         }
-        ensureLoop();
+        scheduleRender();
       }
       return { groupId: currentGroupId, merged: mergedCount > 0 };
     }
 
-    /**
-     * Check if a loose group (must be upright `rot === 0`!) aligns tightly with its true board slot.
-     * Zero glowing spoiler beforehand!
-     */
     function isGroupAlignedWithBoard(groupId) {
       const members = getGroupMembers(groupId);
       if (!members.length) return false;
-      if (members[0].rot !== 0) return false;
-
       const { cell } = getCellMetrics();
       const tol = Math.max(11, cell * 0.27);
       const a = members[0];
@@ -987,86 +1167,39 @@
       return Math.hypot(a.tx - home.x, a.ty - home.y) <= tol;
     }
 
+    // -------------------------------------------------------------------------
+    // Ultra-Fast 60fps Renderer (ZERO shadowBlur, ZERO per-frame Path2D builds!)
+    // -------------------------------------------------------------------------
     function renderFrame(nowTs = 0) {
+      if (!cachesBuilt) rebuildAllCaches();
       const isDim = document.body.classList.contains("is-dim");
-      ctx.save();
-      ctx.clearRect(0, 0, tableW, tableH);
-
-      // Soft luxury felt/linen craft tabletop (adapts automatically to Mode Redup!)
-      const bgGrad = ctx.createRadialGradient(
-        tableW * 0.5,
-        tableH * 0.45,
-        Math.min(tableW, tableH) * 0.1,
-        tableW * 0.5,
-        tableH * 0.5,
-        Math.max(tableW, tableH) * 0.72
-      );
-      if (isDim) {
-        bgGrad.addColorStop(0, "#2b1d26");
-        bgGrad.addColorStop(0.65, "#22161e");
-        bgGrad.addColorStop(1, "#191016");
-      } else {
-        bgGrad.addColorStop(0, "#fffcfd");
-        bgGrad.addColorStop(0.65, "#f9edf2");
-        bgGrad.addColorStop(1, "#efe0e7");
+      if (cachesDimState !== isDim) {
+        rebuildBgCache();
+        rebuildSpriteAtlas();
       }
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, tableW, tableH);
 
-      // Camera transform
-      ctx.save();
-      ctx.translate(tableW / 2 + panX, tableH / 2 + panY);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-tableW / 2, -tableH / 2);
-
-      // Subtle dotted craft mat grid
-      const dotStep = 26;
-      ctx.fillStyle = isDim ? "rgba(235, 168, 195, 0.11)" : "rgba(184, 128, 152, 0.14)";
-      for (let gx = 16; gx < tableW; gx += dotStep) {
-        for (let gy = 16; gy < tableH; gy += dotStep) {
-          ctx.fillRect(gx, gy, 1.4, 1.4);
-        }
+      const isZoomed = zoom > 1.001 || Math.abs(panX) > 0.5 || Math.abs(panY) > 0.5;
+      if (isZoomed) {
+        ctx.fillStyle = isDim ? "#191016" : "#efe0e7";
+        ctx.fillRect(0, 0, tableW, tableH);
+        ctx.save();
+        ctx.translate(tableW / 2 + panX, tableH / 2 + panY);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-tableW / 2, -tableH / 2);
       }
+
+      // 1 single GPU blit for the entire tabletop gradient + 500 dots + frame!
+      ctx.drawImage(bgCache, 0, 0, bgCache.width, bgCache.height, 0, 0, tableW, tableH);
 
       const { cell } = getCellMetrics();
-      const art = PUZZLE_ARTWORKS[activeArtIdx];
-      const img = imgCache[art.id];
-      const ready = imgReady[art.id];
 
-      // Central Puzzle Frame Mat (pure blank frame — NO cutout outlines!)
-      ctx.save();
-      ctx.shadowColor = isDim ? "rgba(0, 0, 0, 0.36)" : "rgba(102, 34, 64, 0.10)";
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 6;
-      ctx.fillStyle = isDim ? "rgba(44, 30, 39, 0.94)" : "rgba(255, 253, 254, 0.88)";
-      ctx.beginPath();
-      ctx.roundRect(boardX - 8, boardY - 8, boardW + 16, boardH + 16, 16);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      ctx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.38)" : "rgba(198, 151, 108, 0.48)";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.roundRect(boardX - 8, boardY - 8, boardW + 16, boardH + 16, 16);
-      ctx.stroke();
-
-      ctx.fillStyle = isDim ? "rgba(32, 21, 28, 0.94)" : "rgba(253, 247, 250, 0.92)";
-      ctx.fillRect(boardX, boardY, boardW, boardH);
-      ctx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.28)" : "rgba(198, 151, 108, 0.34)";
-      ctx.lineWidth = 1.1;
-      ctx.strokeRect(boardX, boardY, boardW, boardH);
-      ctx.restore();
-
-      // Optional faint photo reference ONLY when "Intip Gambar" is toggled — NEVER draw piece cutout outlines!
-      if (!solved && peekActive && ready && img.naturalWidth > 0) {
-        const { sx, sy, sw, sh } = getCropRect(img, art);
+      // Optional faint reference ONLY when "Intip Gambar" is toggled — zero cutout outlines!
+      if (!solved && peekActive) {
         ctx.save();
         ctx.globalAlpha = 0.24;
-        ctx.drawImage(img, sx, sy, sw, sh, boardX, boardY, boardW, boardH);
+        ctx.drawImage(artCache, 0, 0, artCache.width, artCache.height, boardX, boardY, boardW, boardH);
         ctx.restore();
-      } else if (!solved && countLocked() === 0) {
-        // Minimal editorial corner registration marks only
+      } else if (!solved && lockedCount === 0) {
         ctx.save();
         ctx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.36)" : "rgba(198, 151, 108, 0.45)";
         ctx.lineWidth = 1.4;
@@ -1099,62 +1232,82 @@
         ctx.restore();
       }
 
-      // Single fast blit of all locked pieces on board
-      if (solved && ready && img.naturalWidth > 0) {
-        const { sx, sy, sw, sh } = getCropRect(img, art);
-        ctx.drawImage(img, sx, sy, sw, sh, boardX, boardY, boardW, boardH);
-      } else {
-        ctx.drawImage(lockedCache, boardX, boardY, boardW, boardH);
+      // Single fast blit of all locked pieces (or crisp completed artwork)
+      if (solved) {
+        ctx.drawImage(artCache, 0, 0, artCache.width, artCache.height, boardX, boardY, boardW, boardH);
+      } else if (lockedCount > 0) {
+        ctx.drawImage(lockedCache, 0, 0, lockedCache.width, lockedCache.height, boardX, boardY, boardW, boardH);
       }
 
-      // Draw ALL loose visible pieces freely scattered on the open tabletop (rotated by p.rot * 90°!)
+      // Draw ALL loose visible pieces from ONE shared Sprite Atlas (ZERO shadowBlur!)
       const activeDragGroup = dragState && dragState.mode === "group" && dragState.moved ? dragState.groupId : null;
-      const hintSet = hintState && hintState.ttl > 0 && !solved ? new Set(hintState.pieceIds) : null;
-      const hintPulse = hintSet ? 0.55 + 0.45 * Math.sin(nowTs * 0.011) : 0;
+      const hasHint = Boolean(hintState && hintState.ttl > 0 && !solved);
+      const hintIds = hasHint ? hintState.pieceIds : null;
+      const hintPulse = hasHint ? 0.55 + 0.45 * Math.sin(nowTs * 0.011) : 0;
+      const halfCell = cell * 0.5;
 
       for (let i = 0; i < looseOrder.length; i++) {
         const id = looseOrder[i];
         const p = pieces[id];
-        if (!isPieceVisibleOnTable(p) || !p.spriteCanvas) continue;
+        if (!isPieceVisibleOnTable(p)) continue;
 
         const isDraggingThis = activeDragGroup !== null && p.groupId === activeDragGroup;
         const isSelectedThis = selectedGroupId !== null && p.groupId === selectedGroupId;
-        const isHintedThis = Boolean(hintSet && hintSet.has(id));
-        const cx = p.tx + cell / 2;
-        const cy = p.ty + cell / 2;
+        const isHintedThis = Boolean(
+          hintIds && (hintIds[0] === id || (hintIds.length > 1 && hintIds[1] === id))
+        );
 
+        if (!isDraggingThis && !isSelectedThis && !isHintedThis) {
+          // Ultra-fast hot path: ZERO save/restore/translate/shadow!
+          ctx.drawImage(
+            atlasCanvas,
+            p.ax,
+            p.ay,
+            atlasTilePx,
+            atlasTilePx,
+            p.tx - atlasOx,
+            p.ty - atlasOy,
+            atlasTileCss,
+            atlasTileCss
+          );
+          continue;
+        }
+
+        const cx = p.tx + halfCell;
+        const cy = p.ty + halfCell;
         ctx.save();
         ctx.translate(cx, cy);
         if (isDraggingThis) {
+          // Lightweight lifted shadow without Gaussian shadowBlur
+          if (p.localPath) {
+            ctx.save();
+            ctx.translate(0, 6);
+            ctx.scale(1.04, 1.04);
+            ctx.fillStyle = isDim ? "rgba(0, 0, 0, 0.34)" : "rgba(44, 12, 28, 0.22)";
+            ctx.fill(p.localPath);
+            ctx.restore();
+          }
           ctx.scale(1.04, 1.04);
-          ctx.shadowColor = "rgba(44, 12, 28, 0.36)";
-          ctx.shadowBlur = 15;
-          ctx.shadowOffsetY = 6;
-        } else {
-          ctx.shadowColor = isDim ? "rgba(0, 0, 0, 0.42)" : "rgba(102, 34, 64, 0.20)";
-          ctx.shadowBlur = 7;
-          ctx.shadowOffsetY = 2.5;
-        }
-        if (p.rot) {
-          ctx.rotate((p.rot * Math.PI) / 2);
         }
 
         ctx.drawImage(
-          p.spriteCanvas,
-          -p.spriteOffset - cell / 2,
-          -p.spriteOffset - cell / 2,
-          p.spriteCssSize,
-          p.spriteCssSize
+          atlasCanvas,
+          p.ax,
+          p.ay,
+          atlasTilePx,
+          atlasTilePx,
+          -atlasOx - halfCell,
+          -atlasOy - halfCell,
+          atlasTileCss,
+          atlasTileCss
         );
 
-        if (isSelectedThis || isHintedThis) {
-          const path = buildPiecePath(-cell / 2, -cell / 2, cell, p.edges);
-          ctx.shadowColor = "transparent";
+        if ((isSelectedThis || isHintedThis) && p.localPath) {
           ctx.strokeStyle = isHintedThis
             ? `rgba(224, 166, 92, ${(0.72 + hintPulse * 0.28).toFixed(3)})`
             : "rgba(206, 78, 130, 0.72)";
           ctx.lineWidth = (isHintedThis ? 2.6 : 1.7) / zoom;
-          ctx.stroke(path);
+          ctx.stroke(p.localPath);
         }
         ctx.restore();
       }
@@ -1163,16 +1316,16 @@
       for (let i = 0; i < lockFlashes.length; i++) {
         const lf = lockFlashes[i];
         const p = pieces[lf.pieceId];
-        if (!p) continue;
+        if (!p || !p.localPath) continue;
         const home = pieceHomeOrigin(p);
-        const path = buildPiecePath(home.x, home.y, cell, p.edges);
         const alpha = Math.max(0, 1 - lf.t);
         ctx.save();
+        ctx.translate(home.x + halfCell, home.y + halfCell);
         ctx.fillStyle = `rgba(246, 224, 178, ${(alpha * 0.45).toFixed(3)})`;
-        ctx.fill(path);
+        ctx.fill(p.localPath);
         ctx.strokeStyle = `rgba(218, 166, 98, ${(alpha * 0.9).toFixed(3)})`;
         ctx.lineWidth = 2.2 / zoom;
-        ctx.stroke(path);
+        ctx.stroke(p.localPath);
         ctx.restore();
       }
 
@@ -1204,15 +1357,12 @@
         ctx.restore();
       }
 
-      ctx.restore();
-      ctx.restore();
+      if (isZoomed) ctx.restore();
     }
 
-    function needsAnimation() {
+    function hasActiveAnimations() {
       return (
-        timerRunning ||
         scatterAnims.length > 0 ||
-        Boolean(dragState) ||
         Boolean(hintState && hintState.ttl > 0) ||
         sparkles.length > 0 ||
         lockFlashes.length > 0 ||
@@ -1224,19 +1374,12 @@
       if (!visible) {
         rafId = null;
         lastTs = 0;
+        renderDirty = false;
         return;
       }
       if (!lastTs) lastTs = ts;
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
-
-      if (timerRunning && !solved) {
-        const prevSec = Math.floor(elapsedSec);
-        elapsedSec += dt;
-        if (Math.floor(elapsedSec) !== prevSec && timeEl) {
-          timeEl.textContent = formatDuration(elapsedSec);
-        }
-      }
 
       if (scatterAnims.length > 0) {
         for (let i = scatterAnims.length - 1; i >= 0; i--) {
@@ -1280,9 +1423,10 @@
         winSweepT += dt * 1.15;
       }
 
+      renderDirty = false;
       renderFrame(ts);
 
-      if (needsAnimation()) {
+      if (hasActiveAnimations() || renderDirty) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         rafId = null;
@@ -1297,8 +1441,11 @@
       }
     }
 
-    function requestRender() {
-      if (visible) renderFrame(performance.now());
+    // Coalesces 120Hz/240Hz mobile touchmove events into at most 1 draw per vsync!
+    function scheduleRender() {
+      if (!visible) return;
+      renderDirty = true;
+      ensureLoop();
     }
 
     function generateJigsawPieces() {
@@ -1325,16 +1472,18 @@
             col: c,
             edges: { top, right, bottom, left },
             isEdge,
-            rot: 0,
             state: "loose",
             tx: 0,
             ty: 0,
-            spriteCanvas: null,
-            spriteCssSize: 0,
-            spriteOffset: 0
+            ax: 0,
+            ay: 0,
+            localPath: null
           });
         }
       }
+
+      lockedCount = 0;
+      rebuildEdgeGroupSet();
 
       looseOrder = pieces.map((p) => p.id);
       for (let i = looseOrder.length - 1; i > 0; i--) {
@@ -1348,13 +1497,13 @@
         window.clearTimeout(winOverlayTimer);
         winOverlayTimer = null;
       }
+      stopClock();
       dragState = null;
       scatterAnims = [];
       hintState = null;
       selectedGroupId = null;
       moves = 0;
       elapsedSec = 0;
-      timerRunning = false;
       started = false;
       solved = false;
       sparkles = [];
@@ -1366,6 +1515,7 @@
       zoom = 1;
       panX = 0;
       panY = 0;
+      cachesBuilt = false;
       updateZoomUi();
 
       filterBtns.forEach((b) => {
@@ -1382,8 +1532,6 @@
 
       computeTableLayout();
       generateJigsawPieces();
-      rebuildPieceSprites();
-      rebuildLockedCache();
       scatterLoosePieces(false);
       updateSizeUi();
       updateRefCard();
@@ -1395,15 +1543,16 @@
           ? `Puzzle ${gridCols}×${gridRows} (${total} keping) siap — pakai zoom (+/−) atau filter Pinggiran biar makin nyaman nyusun ya, sayang!`
           : "Meja terbuka bebas — seret & sambungkan kepingan di meja, lalu pasang ke bingkai tengah tanpa garis bantu!";
       }
-      requestRender();
+      // Only allocate & bake GPU caches if Puzzle tab is currently visible!
+      if (visible) {
+        rebuildAllCaches();
+        scheduleRender();
+      }
     }
 
-    /**
-     * Find topmost visible loose piece under world point (wx, wy).
-     */
     function hitTestLoosePiece(wx, wy, isTouch) {
       const { cell } = getCellMetrics();
-      const pad = isTouch ? Math.max(11 / zoom, cell * 0.22) : Math.max(5 / zoom, cell * 0.12);
+      const pad = isTouch ? Math.max(10 / zoom, cell * 0.22) : Math.max(5 / zoom, cell * 0.12);
       for (let i = looseOrder.length - 1; i >= 0; i--) {
         const id = looseOrder[i];
         const p = pieces[id];
@@ -1420,8 +1569,7 @@
       return null;
     }
 
-    // On mobile touch: ONLY block page scroll when finger actually grabs a puzzle piece (or when zoomed in)!
-    // Touching empty tabletop space at 100% zoom scrolls the page smoothly & natively!
+    // Mobile touch: ONLY lock scrolling when finger actually grabs a piece (or while zoomed in)!
     canvas.addEventListener(
       "touchstart",
       (e) => {
@@ -1436,7 +1584,6 @@
       { passive: false }
     );
 
-    // Unified Pointer Events: Drag cluster freely, Pan when zoomed, Scroll freely on empty space
     canvas.addEventListener("pointerdown", (e) => {
       if (solved) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -1479,7 +1626,7 @@
         };
         selectedGroupId = piece.groupId;
         canvas.classList.add("is-dragging");
-        ensureLoop();
+        scheduleRender();
         return;
       }
 
@@ -1503,9 +1650,9 @@
           moved: false
         };
         canvas.classList.add("is-dragging");
-        ensureLoop();
+        scheduleRender();
       } else {
-        requestRender();
+        scheduleRender();
       }
     });
 
@@ -1522,7 +1669,7 @@
         panY = dragState.startPanY + dy * scaleY;
         clampPan();
         dragState.moved = true;
-        requestRender();
+        scheduleRender();
         return;
       }
 
@@ -1533,7 +1680,7 @@
           dragState.moved = true;
           if (!started) {
             started = true;
-            timerRunning = true;
+            startClock();
           }
         }
         if (dragState.moved) {
@@ -1542,7 +1689,8 @@
           const nextAnchorX = wpt.x - dragState.grabOx;
           const nextAnchorY = wpt.y - dragState.grabOy + touchLift;
           const members = [];
-          for (const off of dragState.offsets) {
+          for (let i = 0; i < dragState.offsets.length; i++) {
+            const off = dragState.offsets[i];
             const m = pieces[off.id];
             if (m && m.state === "loose") {
               m.tx = nextAnchorX + off.dx;
@@ -1551,7 +1699,7 @@
             }
           }
           clampGroupToTable(members);
-          requestRender();
+          scheduleRender();
         }
       }
     });
@@ -1563,28 +1711,23 @@
       canvas.classList.remove("is-dragging");
 
       if (cancelled || ds.mode === "pan") {
-        requestRender();
+        scheduleRender();
         return;
       }
 
       const anchor = pieces[ds.anchorId];
       if (!anchor || anchor.state !== "loose") {
-        requestRender();
+        scheduleRender();
         return;
       }
 
-      // Clean tap (no drag): soft audio feedback
       if (!ds.moved) {
         hooks.onTone?.(523.25, 0.18, 0.014);
-        requestRender();
+        scheduleRender();
         return;
       }
 
-      // Dropped after dragging:
-      // 1) Try neighbor-to-neighbor cluster snap anywhere on the open table!
       const snapRes = trySnapGroupToNeighbors(ds.groupId);
-
-      // 2) Check tight real-jigsaw alignment onto the board frame (ONLY when upright rot === 0!)
       if (isGroupAlignedWithBoard(snapRes.groupId)) {
         lockGroupIntoHome(snapRes.groupId);
       } else {
@@ -1602,14 +1745,14 @@
           }
           hooks.onTone?.(400, 0.14, 0.011);
         }
-        requestRender();
+        scheduleRender();
       }
     }
 
     canvas.addEventListener("pointerup", (e) => finishPointer(e, false));
     canvas.addEventListener("pointercancel", (e) => finishPointer(e, true));
 
-    // Ctrl+Wheel zooms smoothly; normal wheel always scrolls the page
+    // Ctrl+Wheel zooms smoothly; normal wheel scrolls page
     canvas.addEventListener(
       "wheel",
       (e) => {
@@ -1625,7 +1768,6 @@
       { passive: false }
     );
 
-    // Floating tabletop buttons (Tidy & Zoom)
     if (tidyBtn) {
       tidyBtn.addEventListener("click", () => {
         if (solved) return;
@@ -1643,7 +1785,7 @@
         panX = 0;
         panY = 0;
         updateZoomUi();
-        requestRender();
+        scheduleRender();
       });
     }
 
@@ -1686,7 +1828,6 @@
       });
     }
 
-    // Open-table filter ("Semua" / "Pinggiran")
     filterBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const nextFilter = btn.getAttribute("data-tray-filter") === "edges" ? "edges" : "all";
@@ -1723,25 +1864,27 @@
             ? "Bayangan foto samar aktif (tanpa garis potongan) — klik Intip Gambar lagi buat matiin."
             : "Bayangan dimatikan — murni papan kosong seperti puzzle sungguhan!";
         }
-        requestRender();
+        scheduleRender();
       });
     }
 
-    // Non-spoiler Smart Petunjuk: highlights 2 matching loose pieces on the table (NEVER spoils board slot!)
+    // Non-spoiler Smart Petunjuk
     if (hintBtn) {
       hintBtn.addEventListener("click", () => {
         if (solved) return;
         const visibleLoose = pieces.filter((p) => isPieceVisibleOnTable(p));
         if (!visibleLoose.length) return;
 
-        // First preference: find 2 loose visible pieces in DIFFERENT groups that are true 4-neighbors!
         const pairs = [];
-        for (const a of visibleLoose) {
+        for (let i = 0; i < visibleLoose.length; i++) {
+          const a = visibleLoose[i];
           const neighbors = [
             [a.row, a.col + 1],
             [a.row + 1, a.col]
           ];
-          for (const [nr, nc] of neighbors) {
+          for (let d = 0; d < 2; d++) {
+            const nr = neighbors[d][0];
+            const nc = neighbors[d][1];
             if (nr >= gridRows || nc >= gridCols) continue;
             const b = pieces[nr * gridCols + nc];
             if (b && b.state === "loose" && b.groupId !== a.groupId && isPieceVisibleOnTable(b)) {
@@ -1759,7 +1902,6 @@
             statusEl.textContent = "Petunjuk: 2 keping yang nyala emas di meja ini saling nyambung — coba seret & sambungin ya, sayang!";
           }
         } else {
-          // Fallback when remaining loose pieces only connect to already-locked board pieces
           const pick = visibleLoose[Math.floor(Math.random() * visibleLoose.length)];
           bringGroupToFront(pick.groupId);
           hintState = { pieceIds: [pick.id], ttl: 4.5 };
@@ -1768,7 +1910,7 @@
           }
         }
         hooks.onTone?.(783.99, 0.45, 0.022);
-        ensureLoop();
+        scheduleRender();
       });
     }
 
@@ -1794,20 +1936,29 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        timerRunning = false;
+        stopClock();
       } else if (visible && started && !solved) {
-        timerRunning = true;
-        ensureLoop();
+        startClock();
       }
     });
 
-    window.addEventListener("atelier-theme-change", () => requestRender());
+    window.addEventListener("atelier-theme-change", () => {
+      if (!visible) {
+        cachesBuilt = false;
+        return;
+      }
+      rebuildBgCache();
+      rebuildSpriteAtlas();
+      scheduleRender();
+    });
 
     function resize() {
       const wrap = canvas.parentElement;
       if (!wrap) return;
       const rect = wrap.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
+
+      const wasVisible = visible;
       visible = true;
 
       const prevW = tableW;
@@ -1815,19 +1966,33 @@
       const prevLandscape = isLandscape;
       const nextW = Math.max(260, Math.floor(rect.width));
       const nextH = Math.max(300, Math.floor(rect.height));
-      const sizeChanged = Math.abs(nextW - prevW) > 2 || Math.abs(nextH - prevH) > 2;
+
+      // Guard against mobile browser URL-bar scroll jitter (tiny height-only shifts)
+      const widthChanged = Math.abs(nextW - prevW) > 2;
+      const heightChanged = Math.abs(nextH - prevH) > 2;
+      if (wasVisible && cachesBuilt && !widthChanged && Math.abs(nextH - prevH) < 28) {
+        return;
+      }
+
+      const sizeChanged = widthChanged || heightChanged;
+      const dpr = getCanvasDpr();
+      const targetPxW = Math.floor(nextW * dpr);
+      const targetPxH = Math.floor(nextH * dpr);
+      const canvasSizeChanged = canvas.width !== targetPxW || canvas.height !== targetPxH;
 
       tableW = nextW;
       tableH = nextH;
       computeTableLayout();
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      canvas.width = Math.floor(tableW * dpr);
-      canvas.height = Math.floor(tableH * dpr);
+      if (canvasSizeChanged) {
+        canvas.width = targetPxW;
+        canvas.height = targetPxH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      rebuildPieceSprites();
-      rebuildLockedCache();
+      if (sizeChanged || !cachesBuilt) {
+        rebuildAllCaches();
+      }
 
       if (sizeChanged && pieces.length > 0) {
         if (prevLandscape !== isLandscape || !started) {
@@ -1836,7 +2001,8 @@
           const rx = tableW / Math.max(1, prevW);
           const ry = tableH / Math.max(1, prevH);
           const seenGroups = new Set();
-          for (const p of pieces) {
+          for (let i = 0; i < pieces.length; i++) {
+            const p = pieces[i];
             if (p.state !== "loose" || seenGroups.has(p.groupId)) continue;
             seenGroups.add(p.groupId);
             const members = getGroupMembers(p.groupId);
@@ -1850,22 +2016,20 @@
 
       clampPan();
       updateZoomUi();
-      if (started && !solved) {
-        timerRunning = true;
-        ensureLoop();
-      }
+      if (started && !solved) startClock();
       renderFrame(performance.now());
     }
 
     function stop() {
       visible = false;
-      timerRunning = false;
+      stopClock();
       dragState = null;
       canvas.classList.remove("is-dragging");
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
         rafId = null;
       }
+      renderDirty = false;
     }
 
     renderArtButtons();

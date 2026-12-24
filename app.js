@@ -1251,12 +1251,22 @@
   });
 
   let activeRoom = "home";
-  window.addEventListener("resize", () => {
-    if (activeRoom !== "play") return;
-    if (!panelCatch.hidden) catchGame?.resize();
-    if (!panelBouquet.hidden) bouquetStudio?.resize();
-    if (panelPuzzle && !panelPuzzle.hidden) puzzleGame?.resize();
-  });
+  let playResizeTimer = null;
+  window.addEventListener(
+    "resize",
+    () => {
+      if (activeRoom !== "play") return;
+      if (playResizeTimer) window.clearTimeout(playResizeTimer);
+      playResizeTimer = window.setTimeout(() => {
+        playResizeTimer = null;
+        if (activeRoom !== "play") return;
+        if (!panelCatch.hidden) catchGame?.resize();
+        if (!panelBouquet.hidden) bouquetStudio?.resize();
+        if (panelPuzzle && !panelPuzzle.hidden) puzzleGame?.resize();
+      }, 120);
+    },
+    { passive: true }
+  );
 
   // Multi-Room Navigation
   const rooms = document.querySelectorAll(".room");

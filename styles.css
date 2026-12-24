@@ -4255,6 +4255,7 @@ body.is-intro .global-music-dock {
 
   .puzzle-table-wrap {
     height: clamp(340px, 48vh, 410px);
+    height: clamp(340px, 48svh, 410px);
     border-radius: 18px;
   }
 
