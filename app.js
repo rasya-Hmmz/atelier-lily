@@ -112,6 +112,41 @@
     }
   }
 
+  function playHeartbeatSound() {
+    try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(165, now);
+      filter.connect(masterGain);
+
+      const triggerThump = (offset, startFreq, endFreq, peakGain, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(startFreq, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + dur);
+
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.linearRampToValueAtTime(peakGain, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(now + offset);
+        osc.stop(now + offset + dur + 0.03);
+      };
+
+      // Warm muffled anatomical lub-dub heartbeat (audible on iPhone, Android & laptop!)
+      triggerThump(0.0, 82, 40, 0.28, 0.14);
+      triggerThump(0.165, 68, 34, 0.2, 0.125);
+    } catch {
+      // Ignore
+    }
+  }
+
   function playWheelTick() {
     if (!soundEnabled) return;
     try {
@@ -2450,7 +2485,8 @@
   }
 
   function triggerHeartbeatPulse() {
-    gentleVibrate([38, 105, 24]);
+    gentleVibrate([75, 115, 55]);
+    playHeartbeatSound();
     hugWarmthAura?.classList.add("is-beat");
     hugPad?.classList.add("is-beat");
     if (hugBeatClearTimer) window.clearTimeout(hugBeatClearTimer);
@@ -2466,6 +2502,7 @@
       hugCompleteFadeTimer = null;
     }
     stopHugHeartbeat();
+    ensureAudio();
     triggerHeartbeatPulse();
     hugHeartbeatInt = window.setInterval(() => {
       if (!hugDown) return stopHugHeartbeat();
@@ -2473,7 +2510,7 @@
     }, 940);
   }
 
-  function stopHugHeartbeat() {
+  function stopHugHeartbeat(cancelVibe = false) {
     if (hugHeartbeatInt) {
       window.clearInterval(hugHeartbeatInt);
       hugHeartbeatInt = null;
@@ -2482,6 +2519,7 @@
       window.clearTimeout(hugBeatClearTimer);
       hugBeatClearTimer = null;
     }
+    if (cancelVibe) gentleVibrate(0);
     hugWarmthAura?.classList.remove("is-beat");
     hugPad?.classList.remove("is-beat");
   }
@@ -2518,7 +2556,7 @@
         const rect = hugPad.getBoundingClientRect();
         spawnPetals(18, rect.left + rect.width / 2, rect.top + rect.height / 2);
         playSparkleChord();
-        gentleVibrate([45, 70, 65]);
+        gentleVibrate([90, 75, 110]);
         hugWarmthAura?.classList.add("is-beat");
         hugCompleteFadeTimer = window.setTimeout(() => {
           hugWarmthAura?.classList.remove("is-beat");
@@ -2565,7 +2603,7 @@
     scheduleHugTick();
   });
   const releaseHug = () => {
-    stopHugHeartbeat();
+    stopHugHeartbeat(hugDown && hugProg < 100);
     if (!hugDown) return;
     hugDown = false;
     hugPad.classList.remove("is-holding");

@@ -5072,8 +5072,8 @@ body.is-dim .home-letters-icon {
 }
 
 .hug-btn-circle.is-beat {
-  transform: scale(0.955);
-  box-shadow: 0 0 0 8px rgba(226, 114, 158, 0.22), 0 10px 26px rgba(155, 44, 89, 0.24);
+  transform: scale(0.94);
+  box-shadow: 0 0 0 11px rgba(226, 114, 158, 0.26), 0 10px 28px rgba(155, 44, 89, 0.28);
 }
 
 body.is-dim .hug-warmth-aura {
