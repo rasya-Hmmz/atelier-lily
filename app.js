@@ -119,29 +119,43 @@
       const now = ctx.currentTime;
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(165, now);
+      filter.frequency.setValueAtTime(240, now);
+      filter.Q.setValueAtTime(1.1, now);
       filter.connect(masterGain);
 
-      const triggerThump = (offset, startFreq, endFreq, peakGain, dur) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(startFreq, now + offset);
-        osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + dur);
+      const triggerThump = (offset, subStart, subEnd, bodyStart, bodyEnd, peakGain, dur) => {
+        // Sub-bass chest thump (felt deeply on headphones/speakers)
+        const sub = ctx.createOscillator();
+        const subG = ctx.createGain();
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(subStart, now + offset);
+        sub.frequency.exponentialRampToValueAtTime(subEnd, now + offset + dur);
+        subG.gain.setValueAtTime(0.0001, now + offset);
+        subG.gain.linearRampToValueAtTime(peakGain, now + offset + 0.018);
+        subG.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+        sub.connect(subG);
+        subG.connect(filter);
+        sub.start(now + offset);
+        sub.stop(now + offset + dur + 0.04);
 
-        gain.gain.setValueAtTime(0.0001, now + offset);
-        gain.gain.linearRampToValueAtTime(peakGain, now + offset + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
-
-        osc.connect(gain);
-        gain.connect(filter);
-        osc.start(now + offset);
-        osc.stop(now + offset + dur + 0.03);
+        // Warm muffled mid-bass body (clearly audible even on tiny phone speakers!)
+        const body = ctx.createOscillator();
+        const bodyG = ctx.createGain();
+        body.type = "triangle";
+        body.frequency.setValueAtTime(bodyStart, now + offset);
+        body.frequency.exponentialRampToValueAtTime(bodyEnd, now + offset + dur * 0.85);
+        bodyG.gain.setValueAtTime(0.0001, now + offset);
+        bodyG.gain.linearRampToValueAtTime(peakGain * 0.42, now + offset + 0.014);
+        bodyG.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur * 0.85);
+        body.connect(bodyG);
+        bodyG.connect(filter);
+        body.start(now + offset);
+        body.stop(now + offset + dur + 0.03);
       };
 
-      // Warm muffled anatomical lub-dub heartbeat (audible on iPhone, Android & laptop!)
-      triggerThump(0.0, 82, 40, 0.28, 0.14);
-      triggerThump(0.165, 68, 34, 0.2, 0.125);
+      // Realistic warm ~70 BPM anatomical lub-dub heartbeat
+      triggerThump(0.0, 96, 38, 152, 68, 0.5, 0.165);
+      triggerThump(0.18, 80, 32, 126, 56, 0.36, 0.145);
     } catch {
       // Ignore
     }
@@ -2471,6 +2485,7 @@
 
   let hugProg = 0;
   let hugDown = false;
+  let hugCompletedThisHold = false;
   let hugRaf = null;
   let lastHugTs = 0;
   let hugHeartbeatInt = null;
@@ -2485,7 +2500,7 @@
   }
 
   function triggerHeartbeatPulse() {
-    gentleVibrate([75, 115, 55]);
+    gentleVibrate([95, 115, 70]);
     playHeartbeatSound();
     hugWarmthAura?.classList.add("is-beat");
     hugPad?.classList.add("is-beat");
@@ -2507,7 +2522,7 @@
     hugHeartbeatInt = window.setInterval(() => {
       if (!hugDown) return stopHugHeartbeat();
       triggerHeartbeatPulse();
-    }, 940);
+    }, 860);
   }
 
   function stopHugHeartbeat(cancelVibe = false) {
@@ -2538,36 +2553,29 @@
     const dt = Math.min(60, ts - lastHugTs);
     lastHugTs = ts;
     if (hugDown) {
-      hugProg = Math.min(100, hugProg + dt * 0.048);
-      hugFill.style.height = `${hugProg}%`;
-      hugWarmthWash.style.opacity = String((hugProg / 100).toFixed(2));
-      setHugAuraLevel(hugProg / 100);
-      hugPercent.textContent = `${Math.round(hugProg)}%`;
-      hugSub.textContent = "hangat";
-      hugPad.classList.toggle("is-filled", hugProg > 55);
-      if (hugProg >= 100) {
-        hugDown = false;
-        stopHugHeartbeat();
-        hugPad.classList.remove("is-holding");
+      if (hugProg < 100) {
+        hugProg = Math.min(100, hugProg + dt * 0.032);
+        hugFill.style.height = `${hugProg}%`;
+        hugWarmthWash.style.opacity = String((hugProg / 100).toFixed(2));
+        setHugAuraLevel(Math.max(0.28, hugProg / 100));
+        hugPercent.textContent = `${Math.round(hugProg)}%`;
+        hugSub.textContent = "hangat";
+        hugPad.classList.toggle("is-filled", hugProg > 55);
+      }
+      if (hugProg >= 100 && !hugCompletedThisHold) {
+        hugCompletedThisHold = true;
         hugPercent.textContent = "100%";
-        hugSub.textContent = "terkirim";
+        hugSub.textContent = "dipeluk terus";
         hugResultTitle.textContent = config.hugCompleteTitle || "Pelukan jarak jauh terkirim!";
         hugResultMessage.textContent = config.hugCompleteMessage || "";
         const rect = hugPad.getBoundingClientRect();
         spawnPetals(18, rect.left + rect.width / 2, rect.top + rect.height / 2);
         playSparkleChord();
-        gentleVibrate([90, 75, 110]);
-        hugWarmthAura?.classList.add("is-beat");
-        hugCompleteFadeTimer = window.setTimeout(() => {
-          hugWarmthAura?.classList.remove("is-beat");
-          setHugAuraLevel(0);
-          hugCompleteFadeTimer = null;
-        }, 1400);
-        showToast("Pelukan jarak jauh 100% terkirim buat tayangggnyaaa acuuu!");
+        showToast("Pelukan 100% — tahan terus selama kamu mau rasain detak jantungnya ya, sayang.");
         store?.sendCareEvent("hug_complete");
-        return;
       }
-      scheduleHugTick();
+      // Keep running smoothly as long as her finger stays down (heartbeat & aura NEVER cut off early!)
+      if (hugProg < 100) scheduleHugTick();
     } else if (hugProg > 0 && hugProg < 100) {
       hugProg = Math.max(0, hugProg - dt * 0.1);
       hugFill.style.height = `${hugProg}%`;
@@ -2591,23 +2599,32 @@
   hugPad.addEventListener("contextmenu", (e) => e.preventDefault());
   hugPad.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    hugPad.setPointerCapture?.(e.pointerId);
     if (hugProg >= 100) {
       hugProg = 0;
       hugFill.style.height = "0%";
       hugPad.classList.remove("is-filled");
     }
+    hugCompletedThisHold = false;
     hugDown = true;
     lastHugTs = 0;
     hugPad.classList.add("is-holding");
+    setHugAuraLevel(0.28);
     startHugHeartbeat();
     scheduleHugTick();
   });
   const releaseHug = () => {
-    stopHugHeartbeat(hugDown && hugProg < 100);
     if (!hugDown) return;
     hugDown = false;
+    stopHugHeartbeat(true);
     hugPad.classList.remove("is-holding");
-    if (hugProg < 100) {
+    if (hugProg >= 100) {
+      hugSub.textContent = "terkirim";
+      hugCompleteFadeTimer = window.setTimeout(() => {
+        setHugAuraLevel(0);
+        hugCompleteFadeTimer = null;
+      }, 750);
+    } else {
       lastHugTs = 0;
       scheduleHugTick();
     }
