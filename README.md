@@ -16,7 +16,7 @@ Production-ready, offline-capable PWA built with vanilla ES modules, Three.js r1
 - **3 Interactive Game Engines:**
   - `games.js` — *Tangkap Lily* (60fps Canvas 2D arcade with Blender Cycles sprites, 3 waves, shield & fever magnet, and moonlit Mode Redup conservatory backdrop).
   - `bouquet-3d.js` — *Rangkai Buket* (Three.js r170 PBR florist studio with 6 sculpted Blender `.glb` models, 360° orbit, interactive dome placement, HD PNG export, & persistent draft auto-save).
-  - `puzzle.js` — *Puzzle Kenangan* (Authentic interlocking cubic-Bezier open-tabletop jigsaw engine, customizable `3×3`–`10×10` / 9–100 pieces, 90° piece rotation, neighbor-to-neighbor cluster snapping, zoom/pan tabletop, and offscreen sprite caching).
+  - `puzzle.js` — *Puzzle Kenangan* (Authentic interlocking cubic-Bezier open-tabletop jigsaw engine, customizable `3×3`–`20×10` / 9–200 pieces including 150 & 200-piece rectangular boards, neighbor-to-neighbor cluster snapping, zoom up to 280%, native mobile scroll passthrough, and offscreen sprite caching).
 - **PWA & Offline Caching:** `manifest.webmanifest`, `sw.js` (with HTTP 206 `Range` audio passthrough), `assets/app-icon.svg`.
 - **Serverless API (Vercel):** `api/health.js` (`GET`/`HEAD`), `api/care-log.js` (`POST` with payload-size guard & timeout-protected optional `DISCORD_WEBHOOK_URL` / `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`).
 - **Deployment Configs:** `vercel.json`, `netlify.toml`, `robots.txt`.

@@ -2315,7 +2315,7 @@ body.is-intro .global-music-dock {
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
 }
 
@@ -2478,6 +2478,16 @@ body.is-intro .global-music-dock {
 .puzzle-size-row.puzzle-size-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.34rem;
+}
+
+.puzzle-size-row.puzzle-size-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+.puzzle-size-row.puzzle-size-6 .size-pill {
+  padding: 0.44rem 0.14rem;
+  font-size: 0.71rem;
 }
 
 .puzzle-size-row.puzzle-size-5 .size-pill {
@@ -3899,7 +3909,7 @@ body.is-intro .global-music-dock {
   }
 
   .puzzle-table-wrap {
-    height: clamp(385px, 53vh, 455px);
+    height: clamp(325px, 44vh, 380px);
   }
 
   .chat-phone-card {
@@ -4191,7 +4201,7 @@ body.is-intro .global-music-dock {
 
   .bouquet-stage-wrap {
     min-height: 0;
-    height: clamp(350px, 50vh, 420px);
+    height: clamp(290px, 40vh, 340px);
   }
 
   .bouquet-ctrl-card {
@@ -4244,7 +4254,7 @@ body.is-intro .global-music-dock {
   }
 
   .puzzle-table-wrap {
-    height: clamp(440px, 60vh, 520px);
+    height: clamp(340px, 48vh, 410px);
     border-radius: 18px;
   }
 
@@ -4293,9 +4303,10 @@ body.is-intro .global-music-dock {
     height: 28px;
   }
 
-  .puzzle-size-row.puzzle-size-5 .size-pill {
-    padding: 0.44rem 0.14rem;
-    font-size: 0.69rem;
+  .puzzle-size-row.puzzle-size-5 .size-pill,
+  .puzzle-size-row.puzzle-size-6 .size-pill {
+    padding: 0.42rem 0.1rem;
+    font-size: 0.67rem;
   }
 
   .puzzle-tools-row button {
@@ -4385,6 +4396,14 @@ body.is-intro .global-music-dock {
     grid-template-columns: 1fr;
   }
 
+  .coupon-grid {
+    gap: 0.9rem;
+  }
+
+  .gift-pane {
+    padding: 0.85rem 0.9rem;
+  }
+
   .coupon-grid .scratch-card:last-child,
   .envelope-card:nth-child(5) {
     grid-column: span 1;
@@ -4392,16 +4411,31 @@ body.is-intro .global-music-dock {
   }
 
   .wheel-layout {
-    gap: 0.72rem;
+    gap: 0.52rem;
   }
 
   .wheel-info {
     text-align: center;
   }
 
+  .wheel-info .cute-tag {
+    margin-bottom: 0.16rem;
+    font-size: 0.92rem;
+  }
+
+  .wheel-info h3 {
+    font-size: 1.18rem;
+  }
+
+  .wheel-info .body-copy {
+    margin-bottom: 0.65rem;
+    font-size: 0.78rem;
+    line-height: 1.48;
+  }
+
   .wheel-canvas {
-    width: min(214px, 64vw);
-    height: min(214px, 64vw);
+    width: min(198px, 58vw);
+    height: min(198px, 58vw);
   }
 
   .wheel-actions {
@@ -4862,6 +4896,11 @@ body.is-dim .bubble-system {
 body.is-dim .legend-item.legend-warn {
   background: rgba(54, 36, 52, 0.94);
   border-color: rgba(188, 146, 198, 0.3);
+}
+
+body.is-dim .dot-storm {
+  background: radial-gradient(circle, #a88ec0, #684f80);
+  box-shadow: 0 0 0 1.5px rgba(222, 198, 240, 0.48);
 }
 
 body.is-dim .legend-item strong,

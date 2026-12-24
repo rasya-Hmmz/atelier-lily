@@ -29,7 +29,7 @@
     rel="stylesheet"
   />
   <link rel="preload" as="image" href="assets/hero-lily-4k.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=74" />
+  <link rel="stylesheet" href="styles.css?v=76" />
   <script type="importmap">
     {
       "imports": {
@@ -486,11 +486,8 @@
             <div class="puzzle-table-wrap" id="puzzle-table-wrap">
               <canvas id="puzzle-canvas" class="puzzle-canvas" aria-label="Meja jigsaw puzzle terbuka foto bunga lily dan kenangan"></canvas>
 
-              <!-- Floating Liquid Glass Tabletop Controls (Rotate + Tidy + Zoom) -->
+              <!-- Floating Liquid Glass Tabletop Controls (Tidy + Zoom) -->
               <div class="puzzle-table-controls" aria-label="Kontrol meja puzzle">
-                <button type="button" id="puzzle-rotate-toggle" class="table-glass-btn is-active" aria-pressed="true" title="Acak arah keping 90 derajat seperti puzzle asli (ketuk keping untuk memutar)">
-                  Rotasi 90°: Aktif
-                </button>
                 <button type="button" id="puzzle-tidy-btn" class="table-glass-btn" title="Rapikan semua keping di sekitar papan">
                   Rapikan Meja
                 </button>
@@ -550,19 +547,20 @@
 
               <div class="puzzle-ctrl-card">
                 <div class="ctrl-head-row">
-                  <p class="ctrl-label">Atur banyak keping (3×3 – 10×10)</p>
+                  <p class="ctrl-label">Atur banyak keping (9 – 200)</p>
                   <span class="ctrl-count" id="puzzle-size-badge">4×4 · 16 keping</span>
                 </div>
-                <div class="puzzle-size-row puzzle-size-5" role="group" aria-label="Pilih ukuran cepat puzzle">
+                <div class="puzzle-size-row puzzle-size-6" role="group" aria-label="Pilih ukuran cepat puzzle">
                   <button type="button" class="size-pill" data-puzzle-size="3" aria-pressed="false">3×3</button>
                   <button type="button" class="size-pill is-active" data-puzzle-size="4" aria-pressed="true">4×4</button>
                   <button type="button" class="size-pill" data-puzzle-size="6" aria-pressed="false">6×6</button>
-                  <button type="button" class="size-pill" data-puzzle-size="8" aria-pressed="false">8×8</button>
                   <button type="button" class="size-pill" data-puzzle-size="10" aria-pressed="false">10×10</button>
+                  <button type="button" class="size-pill" data-puzzle-size="150" aria-pressed="false">150</button>
+                  <button type="button" class="size-pill" data-puzzle-size="200" aria-pressed="false">200</button>
                 </div>
                 <label class="puzzle-slider-wrap">
                   <span>Geser sesuka hati</span>
-                  <input type="range" id="puzzle-size-slider" min="3" max="10" step="1" value="4" aria-label="Atur jumlah keping puzzle dari 3 kali 3 sampai 10 kali 10" />
+                  <input type="range" id="puzzle-size-slider" min="0" max="9" step="1" value="1" aria-label="Atur jumlah keping puzzle dari 9 sampai 200 keping" />
                 </label>
               </div>
             </div>
@@ -925,11 +923,11 @@
   <!-- Floating Production Toast Notification -->
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="store.js?v=74"></script>
-  <script src="config.js?v=74"></script>
-  <script src="games.js?v=74"></script>
-  <script src="puzzle.js?v=74"></script>
-  <script type="module" src="bouquet-3d.js?v=74"></script>
-  <script src="app.js?v=74"></script>
+  <script src="store.js?v=76"></script>
+  <script src="config.js?v=76"></script>
+  <script src="games.js?v=76"></script>
+  <script src="puzzle.js?v=76"></script>
+  <script type="module" src="bouquet-3d.js?v=76"></script>
+  <script src="app.js?v=76"></script>
 </body>
 </html>

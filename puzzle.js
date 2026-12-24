@@ -50,6 +50,18 @@
   ];
 
   const COMBO_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+  const PUZZLE_LEVELS = [
+    { key: "3", cols: 3, rows: 3, label: "3×3" },
+    { key: "4", cols: 4, rows: 4, label: "4×4" },
+    { key: "5", cols: 5, rows: 5, label: "5×5" },
+    { key: "6", cols: 6, rows: 6, label: "6×6" },
+    { key: "7", cols: 7, rows: 7, label: "7×7" },
+    { key: "8", cols: 8, rows: 8, label: "8×8" },
+    { key: "9", cols: 9, rows: 9, label: "9×9" },
+    { key: "10", cols: 10, rows: 10, label: "10×10" },
+    { key: "150", cols: 15, rows: 10, label: "15×10" },
+    { key: "200", cols: 20, rows: 10, label: "20×10" }
+  ];
   const STORAGE_BEST_PREFIX = "atelier_lily_jigsaw_best_v3_";
   const STORAGE_SOLVED_KEY = "atelier_lily_puzzle_solved_v1";
   const TAB_PAD_RATIO = 0.30;
@@ -128,7 +140,6 @@
     const sizeSlider = document.getElementById("puzzle-size-slider");
     const sizeBadge = document.getElementById("puzzle-size-badge");
     const filterBtns = document.querySelectorAll("[data-tray-filter]");
-    const rotateToggleBtn = document.getElementById("puzzle-rotate-toggle");
     const tidyBtn = document.getElementById("puzzle-tidy-btn");
     const zoomInBtn = document.getElementById("puzzle-zoom-in");
     const zoomOutBtn = document.getElementById("puzzle-zoom-out");
@@ -166,8 +177,9 @@
     });
 
     let activeArtIdx = 0;
-    let gridN = 4; // Real jigsaw default: 4x4 (16 keping), customizable 3x3..10x10 (9..100 keping)
-    let rotationEnabled = true; // True 90° piece rotation ON by default!
+    let levelIdx = 1; // Default: 4×4 (16 keping), up to 15×10 (150 keping) & 20×10 (200 keping)!
+    let gridCols = PUZZLE_LEVELS[levelIdx].cols;
+    let gridRows = PUZZLE_LEVELS[levelIdx].rows;
     let activeFilter = "all"; // "all" | "edges"
 
     // Open tabletop geometry (CSS px)
@@ -176,7 +188,8 @@
     let isLandscape = true;
     let boardX = 270;
     let boardY = 34;
-    let boardSize = 380;
+    let boardW = 380;
+    let boardH = 380;
 
     // Camera zoom & pan
     let zoom = 1;
@@ -217,7 +230,7 @@
     }
 
     function bestStorageKey() {
-      return `${STORAGE_BEST_PREFIX}${PUZZLE_ARTWORKS[activeArtIdx].id}_${gridN}_${rotationEnabled ? "rot" : "flat"}`;
+      return `${STORAGE_BEST_PREFIX}${PUZZLE_ARTWORKS[activeArtIdx].id}_${gridCols}x${gridRows}_flat`;
     }
 
     function readBest() {
@@ -256,23 +269,31 @@
 
     function computeTableLayout() {
       isLandscape = tableW / Math.max(1, tableH) >= 1.16;
+      const ratio = gridCols / Math.max(1, gridRows);
       if (isLandscape) {
-        const maxH = Math.max(180, tableH - 46);
-        const maxW = Math.max(180, tableW * 0.44);
-        boardSize = Math.floor(Math.min(maxH, maxW));
-        boardX = Math.round((tableW - boardSize) / 2);
-        boardY = Math.round((tableH - boardSize) / 2 + 8);
+        const maxH = Math.max(150, tableH - 46);
+        // Slightly wider board share for panoramic 15x10 (150) & 20x10 (200) puzzles while leaving rich left/right trays
+        const maxW = Math.max(180, tableW * (ratio > 1.25 ? 0.54 : 0.44));
+        const cell = Math.min(maxW / gridCols, maxH / gridRows);
+        boardW = Math.max(120, Math.round(cell * gridCols));
+        boardH = Math.max(120, Math.round(cell * gridRows));
+        boardX = Math.round((tableW - boardW) / 2);
+        boardY = Math.round((tableH - boardH) / 2 + 8);
       } else {
-        const topClear = 44;
-        const availH = Math.max(200, tableH - topClear - 18);
-        boardSize = Math.floor(Math.min(tableW - 34, availH * 0.56));
-        boardX = Math.round((tableW - boardSize) / 2);
+        const topClear = 42;
+        const availH = Math.max(180, tableH - topClear - 16);
+        const maxW = Math.max(180, tableW - 28);
+        const maxH = availH * (ratio > 1.25 ? 0.46 : 0.53);
+        const cell = Math.min(maxW / gridCols, maxH / gridRows);
+        boardW = Math.max(120, Math.round(cell * gridCols));
+        boardH = Math.max(90, Math.round(cell * gridRows));
+        boardX = Math.round((tableW - boardW) / 2);
         boardY = topClear;
       }
     }
 
     function getCellMetrics() {
-      const cell = boardSize / gridN;
+      const cell = boardW / gridCols;
       const tabPad = cell * TAB_PAD_RATIO;
       return { cell, tabPad };
     }
@@ -307,10 +328,18 @@
     function getCropRect(img, art) {
       const iw = img.naturalWidth || 1;
       const ih = img.naturalHeight || 1;
-      const side = Math.min(iw, ih);
-      const sx = Math.max(0, Math.min(iw - side, (iw - side) * art.focusX));
-      const sy = Math.max(0, Math.min(ih - side, (ih - side) * art.focusY));
-      return { sx, sy, side };
+      const targetAspect = boardW / Math.max(1, boardH);
+      const imgAspect = iw / ih;
+      let sw = iw;
+      let sh = ih;
+      if (imgAspect > targetAspect) {
+        sw = ih * targetAspect;
+      } else {
+        sh = iw / targetAspect;
+      }
+      const sx = Math.max(0, Math.min(iw - sw, (iw - sw) * art.focusX));
+      const sy = Math.max(0, Math.min(ih - sh, (ih - sh) * art.focusY));
+      return { sx, sy, sw, sh };
     }
 
     function countLocked() {
@@ -344,18 +373,12 @@
 
     function updateZoomUi() {
       if (zoomResetBtn) zoomResetBtn.textContent = `${Math.round(zoom * 100)}%`;
-    }
-
-    function updateRotateUi() {
-      if (!rotateToggleBtn) return;
-      rotateToggleBtn.textContent = rotationEnabled ? "Rotasi 90°: Aktif" : "Rotasi: Mati";
-      rotateToggleBtn.classList.toggle("is-active", rotationEnabled);
-      rotateToggleBtn.setAttribute("aria-pressed", String(rotationEnabled));
+      canvas.style.touchAction = zoom > 1.01 ? "none" : "pan-y";
     }
 
     function setZoom(nextZoom, anchorScreenX = tableW / 2, anchorScreenY = tableH / 2) {
       const prevZoom = zoom;
-      const clamped = Math.max(1, Math.min(2.2, Math.round(nextZoom * 20) / 20));
+      const clamped = Math.max(1, Math.min(2.8, Math.round(nextZoom * 20) / 20));
       if (Math.abs(clamped - prevZoom) < 0.001) return;
 
       const worldX = (anchorScreenX - tableW / 2 - panX) / prevZoom + tableW / 2;
@@ -498,8 +521,8 @@
       const zones = [];
 
       if (isLandscape) {
-        const leftW = Math.max(cell + pad, boardX - 16 - pad * 2);
-        const rightX = boardX + boardSize + 16 + pad;
+        const leftW = Math.max(cell + pad, boardX - 14 - pad * 2);
+        const rightX = boardX + boardW + 14 + pad;
         const rightW = Math.max(cell + pad, tableW - rightX - pad);
         zones.push({
           x: pad,
@@ -509,12 +532,12 @@
         });
         zones.push({
           x: rightX,
-          y: Math.max(pad + 44, 48),
+          y: Math.max(pad + 42, 46),
           w: rightW,
-          h: Math.max(cell + 10, tableH - Math.max(pad + 44, 48) - pad - 6)
+          h: Math.max(cell + 10, tableH - Math.max(pad + 42, 46) - pad - 6)
         });
       } else {
-        const topY = boardY + boardSize + 16 + tabPad * 0.45;
+        const topY = boardY + boardH + 14 + tabPad * 0.35;
         zones.push({
           x: pad,
           y: topY,
@@ -535,15 +558,21 @@
         const count = list.length;
         const aspect = z.w / Math.max(1, z.h);
         const idealCols = Math.max(1, Math.ceil(Math.sqrt(count * aspect)));
-        const maxComfortableCols = Math.max(1, Math.floor((z.w + cell * 0.12) / (cell * 1.02)));
-        const cols = count <= 16 ? Math.min(idealCols, maxComfortableCols) : idealCols;
+        const maxComfortableCols = Math.max(1, Math.floor((z.w + cell * 0.16) / (cell * 1.02)));
+        const cols = !isLandscape && count <= 25
+          ? Math.max(4, Math.min(idealCols, Math.max(4, maxComfortableCols)))
+          : count <= 16
+          ? Math.min(idealCols, maxComfortableCols)
+          : idealCols;
         const rows = Math.max(1, Math.ceil(count / cols));
         const usableW = Math.max(1, z.w - cell);
         const usableH = Math.max(1, z.h - cell);
         const stepX = cols > 1 ? usableW / (cols - 1) : 0;
         const stepY = rows > 1 ? usableH / (rows - 1) : 0;
-        const jitterX = Math.min(cell * 0.24, stepX * 0.24);
-        const jitterY = Math.min(cell * 0.24, stepY * 0.24);
+        // Tidy mini-grid in portrait mobile mode (zero messy clutter on 4x4!)
+        const jitterFactor = !isLandscape ? 0.04 : count > 80 ? 0.12 : 0.22;
+        const jitterX = Math.min(cell * jitterFactor, stepX * jitterFactor);
+        const jitterY = Math.min(cell * jitterFactor, stepY * jitterFactor);
 
         list.forEach((grp, i) => {
           const r = Math.floor(i / cols);
@@ -596,18 +625,19 @@
     }
 
     function updateSizeUi() {
-      const total = gridN * gridN;
-      if (sizeSlider) sizeSlider.value = String(gridN);
-      if (sizeBadge) sizeBadge.textContent = `${gridN}×${gridN} · ${total} keping`;
+      const lv = PUZZLE_LEVELS[levelIdx] || PUZZLE_LEVELS[1];
+      const total = gridCols * gridRows;
+      if (sizeSlider) sizeSlider.value = String(levelIdx);
+      if (sizeBadge) sizeBadge.textContent = `${lv.label} · ${total} keping`;
       sizeBtns.forEach((b) => {
-        const act = Number(b.getAttribute("data-puzzle-size")) === gridN;
+        const act = String(b.getAttribute("data-puzzle-size")) === lv.key;
         b.classList.toggle("is-active", act);
         b.setAttribute("aria-pressed", String(act));
       });
     }
 
     function updateHud() {
-      const total = gridN * gridN;
+      const total = gridCols * gridRows;
       const locked = countLocked();
       const looseVis = countVisibleLoose();
       if (movesEl) movesEl.textContent = String(moves);
@@ -675,11 +705,12 @@
       targetCtx.clip(path);
 
       if (ready && img.naturalWidth > 0) {
-        const { sx, sy, side } = getCropRect(img, art);
+        const { sx, sy, sw, sh } = getCropRect(img, art);
         const fullX = ox - piece.col * cell;
         const fullY = oy - piece.row * cell;
-        const fullW = cell * gridN;
-        targetCtx.drawImage(img, sx, sy, side, side, fullX, fullY, fullW, fullW);
+        const fullW = cell * gridCols;
+        const fullH = cell * gridRows;
+        targetCtx.drawImage(img, sx, sy, sw, sh, fullX, fullY, fullW, fullH);
       } else {
         const g = targetCtx.createLinearGradient(ox, oy, ox + cell, oy + cell);
         g.addColorStop(0, "#fae6ee");
@@ -735,13 +766,14 @@
 
     function rebuildLockedCache() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      const px = Math.max(1, Math.round(boardSize * dpr));
-      if (lockedCache.width !== px || lockedCache.height !== px) {
-        lockedCache.width = px;
-        lockedCache.height = px;
+      const pxW = Math.max(1, Math.round(boardW * dpr));
+      const pxH = Math.max(1, Math.round(boardH * dpr));
+      if (lockedCache.width !== pxW || lockedCache.height !== pxH) {
+        lockedCache.width = pxW;
+        lockedCache.height = pxH;
       }
       lockedCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      lockedCtx.clearRect(0, 0, boardSize, boardSize);
+      lockedCtx.clearRect(0, 0, boardW, boardH);
 
       const { cell } = getCellMetrics();
       for (let i = 0; i < pieces.length; i++) {
@@ -831,7 +863,7 @@
         if (winTitleEl) winTitleEl.textContent = isRecord ? "Rekor Baru — Sempurna!" : "Puzzle Selesai!";
         if (winNoteEl) winNoteEl.textContent = art.winNote;
         if (winTimeEl) winTimeEl.textContent = formatDuration(elapsedSec);
-        if (winMovesEl) winMovesEl.textContent = `${gridN}×${gridN} · ${moves} langkah`;
+        if (winMovesEl) winMovesEl.textContent = `${gridCols}×${gridRows} (${total} keping) · ${moves} langkah`;
         if (statusEl) statusEl.textContent = "Semua keping kenangan udah menyatu sempurna, cantik!";
         hooks.onCelebrate?.();
         hooks.onVibrate?.([20, 40, 30]);
@@ -891,8 +923,8 @@
             [a.row, a.col + 1]
           ];
           for (const [nr, nc] of dirs) {
-            if (nr < 0 || nr >= gridN || nc < 0 || nc >= gridN) continue;
-            const b = pieces[nr * gridN + nc];
+            if (nr < 0 || nr >= gridRows || nc < 0 || nc >= gridCols) continue;
+            const b = pieces[nr * gridCols + nc];
             if (!b || b.state !== "loose" || b.groupId === currentGroupId) continue;
             if (!isPieceVisibleOnTable(b)) continue;
             if (b.rot !== rot) continue;
@@ -932,7 +964,7 @@
         hooks.onTone?.(659.25, 0.32, 0.024);
         hooks.onVibrate?.(10);
         if (statusEl) {
-          statusEl.textContent = `Klik! ${mergedMembers.length} keping tersambung jadi 1 blok — bisa digeser & diputar bareng!`;
+          statusEl.textContent = `Klik! ${mergedMembers.length} keping tersambung jadi 1 blok — bisa digeser bareng di meja!`;
         }
         ensureLoop();
       }
@@ -1008,7 +1040,7 @@
       ctx.shadowOffsetY = 6;
       ctx.fillStyle = isDim ? "rgba(44, 30, 39, 0.94)" : "rgba(255, 253, 254, 0.88)";
       ctx.beginPath();
-      ctx.roundRect(boardX - 8, boardY - 8, boardSize + 16, boardSize + 16, 16);
+      ctx.roundRect(boardX - 8, boardY - 8, boardW + 16, boardH + 16, 16);
       ctx.fill();
       ctx.restore();
 
@@ -1016,22 +1048,22 @@
       ctx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.38)" : "rgba(198, 151, 108, 0.48)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(boardX - 8, boardY - 8, boardSize + 16, boardSize + 16, 16);
+      ctx.roundRect(boardX - 8, boardY - 8, boardW + 16, boardH + 16, 16);
       ctx.stroke();
 
       ctx.fillStyle = isDim ? "rgba(32, 21, 28, 0.94)" : "rgba(253, 247, 250, 0.92)";
-      ctx.fillRect(boardX, boardY, boardSize, boardSize);
+      ctx.fillRect(boardX, boardY, boardW, boardH);
       ctx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.28)" : "rgba(198, 151, 108, 0.34)";
       ctx.lineWidth = 1.1;
-      ctx.strokeRect(boardX, boardY, boardSize, boardSize);
+      ctx.strokeRect(boardX, boardY, boardW, boardH);
       ctx.restore();
 
       // Optional faint photo reference ONLY when "Intip Gambar" is toggled — NEVER draw piece cutout outlines!
       if (!solved && peekActive && ready && img.naturalWidth > 0) {
-        const { sx, sy, side } = getCropRect(img, art);
+        const { sx, sy, sw, sh } = getCropRect(img, art);
         ctx.save();
         ctx.globalAlpha = 0.24;
-        ctx.drawImage(img, sx, sy, side, side, boardX, boardY, boardSize, boardSize);
+        ctx.drawImage(img, sx, sy, sw, sh, boardX, boardY, boardW, boardH);
         ctx.restore();
       } else if (!solved && countLocked() === 0) {
         // Minimal editorial corner registration marks only
@@ -1041,8 +1073,8 @@
         const tk = 14;
         const x0 = boardX + 10;
         const y0 = boardY + 10;
-        const x1 = boardX + boardSize - 10;
-        const y1 = boardY + boardSize - 10;
+        const x1 = boardX + boardW - 10;
+        const y1 = boardY + boardH - 10;
         ctx.beginPath();
         ctx.moveTo(x0, y0 + tk); ctx.lineTo(x0, y0); ctx.lineTo(x0 + tk, y0);
         ctx.moveTo(x1 - tk, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + tk);
@@ -1051,27 +1083,28 @@
         ctx.stroke();
 
         ctx.fillStyle = isDim ? "rgba(214, 188, 199, 0.5)" : "rgba(152, 122, 137, 0.56)";
-        const titleSize = Math.max(11, Math.min(14, Math.round(boardSize * 0.044)));
-        const subSize = Math.max(9.5, Math.min(11, Math.round(boardSize * 0.032)));
+        const minSide = Math.min(boardW, boardH);
+        const titleSize = Math.max(11, Math.min(14, Math.round(minSide * 0.055)));
+        const subSize = Math.max(9.5, Math.min(11, Math.round(minSide * 0.04)));
         ctx.font = `italic 500 ${titleSize}px "Fraunces", Georgia, serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("Susun keping di sini", boardX + boardSize / 2, boardY + boardSize / 2 - 8);
+        ctx.fillText("Susun keping di sini", boardX + boardW / 2, boardY + boardH / 2 - 8);
         ctx.font = `600 ${subSize}px "Plus Jakarta Sans", sans-serif`;
         ctx.fillText(
-          rotationEnabled ? "Ketuk keping untuk putar 90°" : "Sambungkan keping di meja & bingkai",
-          boardX + boardSize / 2,
-          boardY + boardSize / 2 + 10
+          "Sambungkan keping di meja & bingkai",
+          boardX + boardW / 2,
+          boardY + boardH / 2 + 10
         );
         ctx.restore();
       }
 
       // Single fast blit of all locked pieces on board
       if (solved && ready && img.naturalWidth > 0) {
-        const { sx, sy, side } = getCropRect(img, art);
-        ctx.drawImage(img, sx, sy, side, side, boardX, boardY, boardSize, boardSize);
+        const { sx, sy, sw, sh } = getCropRect(img, art);
+        ctx.drawImage(img, sx, sy, sw, sh, boardX, boardY, boardW, boardH);
       } else {
-        ctx.drawImage(lockedCache, boardX, boardY, boardSize, boardSize);
+        ctx.drawImage(lockedCache, boardX, boardY, boardW, boardH);
       }
 
       // Draw ALL loose visible pieces freely scattered on the open tabletop (rotated by p.rot * 90°!)
@@ -1147,15 +1180,15 @@
       if (solved && winSweepT < 1.25) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(boardX, boardY, boardSize, boardSize);
+        ctx.rect(boardX, boardY, boardW, boardH);
         ctx.clip();
-        const sweepX = boardX - boardSize * 0.4 + winSweepT * boardSize * 1.8;
-        const grad = ctx.createLinearGradient(sweepX - 70, boardY, sweepX + 70, boardY + boardSize);
+        const sweepX = boardX - boardW * 0.4 + winSweepT * boardW * 1.8;
+        const grad = ctx.createLinearGradient(sweepX - 70, boardY, sweepX + 70, boardY + boardH);
         grad.addColorStop(0, "rgba(255, 250, 238, 0)");
         grad.addColorStop(0.5, "rgba(255, 246, 224, 0.55)");
         grad.addColorStop(1, "rgba(255, 250, 238, 0)");
         ctx.fillStyle = grad;
-        ctx.fillRect(boardX, boardY, boardSize, boardSize);
+        ctx.fillRect(boardX, boardY, boardW, boardH);
         ctx.restore();
       }
 
@@ -1269,25 +1302,22 @@
     }
 
     function generateJigsawPieces() {
-      const hEdges = Array.from({ length: gridN - 1 }, () =>
-        Array.from({ length: gridN }, () => (Math.random() < 0.5 ? 1 : -1))
+      const hEdges = Array.from({ length: gridRows - 1 }, () =>
+        Array.from({ length: gridCols }, () => (Math.random() < 0.5 ? 1 : -1))
       );
-      const vEdges = Array.from({ length: gridN }, () =>
-        Array.from({ length: gridN - 1 }, () => (Math.random() < 0.5 ? 1 : -1))
+      const vEdges = Array.from({ length: gridRows }, () =>
+        Array.from({ length: gridCols - 1 }, () => (Math.random() < 0.5 ? 1 : -1))
       );
 
       pieces = [];
-      let nonZeroCount = 0;
-      for (let r = 0; r < gridN; r++) {
-        for (let c = 0; c < gridN; c++) {
-          const id = r * gridN + c;
+      for (let r = 0; r < gridRows; r++) {
+        for (let c = 0; c < gridCols; c++) {
+          const id = r * gridCols + c;
           const top = r === 0 ? 0 : -hEdges[r - 1][c];
-          const bottom = r === gridN - 1 ? 0 : hEdges[r][c];
+          const bottom = r === gridRows - 1 ? 0 : hEdges[r][c];
           const left = c === 0 ? 0 : -vEdges[r][c - 1];
-          const right = c === gridN - 1 ? 0 : vEdges[r][c];
-          const isEdge = r === 0 || r === gridN - 1 || c === 0 || c === gridN - 1;
-          const rot = rotationEnabled ? Math.floor(Math.random() * 4) : 0;
-          if (rot !== 0) nonZeroCount += 1;
+          const right = c === gridCols - 1 ? 0 : vEdges[r][c];
+          const isEdge = r === 0 || r === gridRows - 1 || c === 0 || c === gridCols - 1;
           pieces.push({
             id,
             groupId: id,
@@ -1295,7 +1325,7 @@
             col: c,
             edges: { top, right, bottom, left },
             isEdge,
-            rot,
+            rot: 0,
             state: "loose",
             tx: 0,
             ty: 0,
@@ -1304,10 +1334,6 @@
             spriteOffset: 0
           });
         }
-      }
-      // Guarantee real rotation mix when rotationEnabled is ON
-      if (rotationEnabled && nonZeroCount === 0 && pieces.length > 0) {
-        pieces[0].rot = 1;
       }
 
       looseOrder = pieces.map((p) => p.id);
@@ -1341,7 +1367,6 @@
       panX = 0;
       panY = 0;
       updateZoomUi();
-      updateRotateUi();
 
       filterBtns.forEach((b) => {
         const act = b.getAttribute("data-tray-filter") === "all";
@@ -1365,11 +1390,10 @@
       updateHud();
 
       if (statusEl) {
-        statusEl.textContent = rotationEnabled
-          ? announce
-            ? `Mode asli ${gridN}×${gridN} (${gridN * gridN} keping) siap — ketuk keping untuk putar 90°, sambungkan di meja, lalu pasang ke bingkai!`
-            : "Mode puzzle asli — tanpa garis bantu & arah acak! Ketuk keping untuk putar 90°, seret & sambungkan sesama keping di meja."
-          : `Puzzle ${gridN}×${gridN} (${gridN * gridN} keping) siap — sambungkan keping di meja lalu pasang pas di bingkai tanpa petunjuk lokasi!`;
+        const total = gridCols * gridRows;
+        statusEl.textContent = announce
+          ? `Puzzle ${gridCols}×${gridRows} (${total} keping) siap — pakai zoom (+/−) atau filter Pinggiran biar makin nyaman nyusun ya, sayang!`
+          : "Meja terbuka bebas — seret & sambungkan kepingan di meja, lalu pasang ke bingkai tengah tanpa garis bantu!";
       }
       requestRender();
     }
@@ -1396,71 +1420,40 @@
       return null;
     }
 
-    // Right-click on a loose piece rotates its cluster 90° CW!
-    canvas.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      if (solved || !rotationEnabled) return;
-      const wpt = clientToWorld(e.clientX, e.clientY);
-      const hit = hitTestLoosePiece(wpt.x, wpt.y, false);
-      if (hit) {
-        if (!started) {
-          started = true;
-          timerRunning = true;
+    // On mobile touch: ONLY block page scroll when finger actually grabs a puzzle piece (or when zoomed in)!
+    // Touching empty tabletop space at 100% zoom scrolls the page smoothly & natively!
+    canvas.addEventListener(
+      "touchstart",
+      (e) => {
+        if (solved || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const wpt = clientToWorld(touch.clientX, touch.clientY);
+        const hit = hitTestLoosePiece(wpt.x, wpt.y, true);
+        if (hit || zoom > 1.01) {
+          e.preventDefault();
         }
-        bringGroupToFront(hit.piece.groupId);
-        rotateGroupClockwise(hit.piece.groupId, hit.piece);
-        selectedGroupId = hit.piece.groupId;
-        const snapRes = trySnapGroupToNeighbors(hit.piece.groupId);
-        if (isGroupAlignedWithBoard(snapRes.groupId)) {
-          lockGroupIntoHome(snapRes.groupId);
-        } else {
-          ensureLoop();
-          requestRender();
-        }
-      }
-    });
+      },
+      { passive: false }
+    );
 
-    // Keyboard R or Space rotates dragged or selected group 90° CW!
-    window.addEventListener("keydown", (e) => {
-      if (!visible || solved || !rotationEnabled) return;
-      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
-      if (e.key !== "r" && e.key !== "R" && e.key !== " ") return;
-      const targetGroup = dragState?.mode === "group" ? dragState.groupId : selectedGroupId;
-      if (targetGroup === null) return;
-      e.preventDefault();
-      const members = getGroupMembers(targetGroup);
-      if (!members.length) return;
-      const anchor = dragState?.mode === "group" ? pieces[dragState.anchorId] || members[0] : members[0];
-      rotateGroupClockwise(targetGroup, anchor);
-      // Refresh drag offsets after mid-drag rotation
-      if (dragState?.mode === "group") {
-        dragState.offsets = getGroupMembers(targetGroup).map((m) => ({
-          id: m.id,
-          dx: m.tx - anchor.tx,
-          dy: m.ty - anchor.ty
-        }));
-      }
-      requestRender();
-    });
-
-    // Unified Pointer Events: Drag cluster freely, Tap to Rotate 90°, Pan when zoomed
+    // Unified Pointer Events: Drag cluster freely, Pan when zoomed, Scroll freely on empty space
     canvas.addEventListener("pointerdown", (e) => {
       if (solved) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      e.preventDefault();
-      if (canvas.setPointerCapture) {
-        try {
-          canvas.setPointerCapture(e.pointerId);
-        } catch {
-          // Ignore
-        }
-      }
 
       const isTouch = e.pointerType === "touch";
       const wpt = clientToWorld(e.clientX, e.clientY);
       const hit = hitTestLoosePiece(wpt.x, wpt.y, isTouch);
 
       if (hit) {
+        e.preventDefault();
+        if (canvas.setPointerCapture) {
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch {
+            // Ignore
+          }
+        }
         const { piece } = hit;
         const members = getGroupMembers(piece.groupId);
         const memberSet = new Set(members.map((m) => m.id));
@@ -1492,6 +1485,14 @@
 
       selectedGroupId = null;
       if (zoom > 1.01) {
+        e.preventDefault();
+        if (canvas.setPointerCapture) {
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch {
+            // Ignore
+          }
+        }
         dragState = {
           mode: "pan",
           pointerId: e.pointerId,
@@ -1572,29 +1573,9 @@
         return;
       }
 
-      // Clean tap (no drag): Rotate 90° clockwise when rotation is enabled!
+      // Clean tap (no drag): soft audio feedback
       if (!ds.moved) {
-        if (rotationEnabled) {
-          if (!started) {
-            started = true;
-            timerRunning = true;
-          }
-          rotateGroupClockwise(ds.groupId, anchor);
-          const snapRes = trySnapGroupToNeighbors(ds.groupId);
-          if (isGroupAlignedWithBoard(snapRes.groupId)) {
-            lockGroupIntoHome(snapRes.groupId);
-            return;
-          }
-          if (statusEl) {
-            const deg = (anchor.rot * 90) % 360;
-            statusEl.textContent =
-              deg === 0
-                ? "Diputar 90° — sekarang posisinya tegak, coba cocokkan bentuk & gambarnya!"
-                : "Diputar 90° — ketuk lagi kalau arahnya belum pas, atau seret langsung di meja.";
-          }
-        } else {
-          hooks.onTone?.(523.25, 0.18, 0.014);
-        }
+        hooks.onTone?.(523.25, 0.18, 0.014);
         requestRender();
         return;
       }
@@ -1611,9 +1592,9 @@
           const { cell } = getCellMetrics();
           const overBoard =
             anchor.tx + cell / 2 >= boardX &&
-            anchor.tx + cell / 2 <= boardX + boardSize &&
+            anchor.tx + cell / 2 <= boardX + boardW &&
             anchor.ty + cell / 2 >= boardY &&
-            anchor.ty + cell / 2 <= boardY + boardSize;
+            anchor.ty + cell / 2 <= boardY + boardH;
           if (overBoard) {
             moves += 1;
             lockStreak = 0;
@@ -1644,39 +1625,7 @@
       { passive: false }
     );
 
-    // Floating tabletop buttons (Rotate 90° Toggle, Tidy & Zoom)
-    if (rotateToggleBtn) {
-      rotateToggleBtn.addEventListener("click", () => {
-        if (solved) return;
-        rotationEnabled = !rotationEnabled;
-        updateRotateUi();
-        const seenGroups = new Set();
-        for (const p of pieces) {
-          if (p.state !== "loose" || seenGroups.has(p.groupId)) continue;
-          seenGroups.add(p.groupId);
-          const members = getGroupMembers(p.groupId);
-          const nextRot = rotationEnabled ? Math.floor(Math.random() * 4) : 0;
-          const anchor = members[0];
-          const { cell } = getCellMetrics();
-          for (const m of members) {
-            m.rot = nextRot;
-            const off = rotatedGridOffset(m.col - anchor.col, m.row - anchor.row, nextRot, cell);
-            m.tx = anchor.tx + off.dx;
-            m.ty = anchor.ty + off.dy;
-          }
-          clampGroupToTable(members);
-        }
-        updateHud();
-        hooks.onTone?.(rotationEnabled ? 659.25 : 523.25, 0.3, 0.018);
-        if (statusEl) {
-          statusEl.textContent = rotationEnabled
-            ? "Rotasi 90° aktif — kepingan diacak arahnya, ketuk keping (atau klik kanan / R) buat memutar!"
-            : "Rotasi dimatikan — semua kepingan diluruskan ke posisi tegak biar lebih santai.";
-        }
-        requestRender();
-      });
-    }
-
+    // Floating tabletop buttons (Tidy & Zoom)
     if (tidyBtn) {
       tidyBtn.addEventListener("click", () => {
         if (solved) return;
@@ -1704,31 +1653,36 @@
       });
     }
 
-    // Difficulty controls (3x3 .. 10x10)
-    function setGridSize(nextN) {
-      const clamped = Math.max(3, Math.min(10, Math.round(nextN)));
-      if (clamped === gridN && !solved) {
+    // Difficulty controls (9 .. 200 keping via PUZZLE_LEVELS)
+    function setLevelByIndex(nextIdx) {
+      const clamped = Math.max(0, Math.min(PUZZLE_LEVELS.length - 1, Math.round(nextIdx)));
+      if (clamped === levelIdx && !solved) {
         updateSizeUi();
         return;
       }
-      gridN = clamped;
+      levelIdx = clamped;
+      gridCols = PUZZLE_LEVELS[levelIdx].cols;
+      gridRows = PUZZLE_LEVELS[levelIdx].rows;
       resetBoard(true);
       hooks.onTone?.(659.25, 0.45, 0.022);
     }
 
     sizeBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        setGridSize(Number(btn.getAttribute("data-puzzle-size")) || 4);
+        const key = String(btn.getAttribute("data-puzzle-size") || "4");
+        const foundIdx = PUZZLE_LEVELS.findIndex((lv) => lv.key === key);
+        setLevelByIndex(foundIdx >= 0 ? foundIdx : 1);
       });
     });
 
     if (sizeSlider) {
       sizeSlider.addEventListener("input", () => {
-        const val = Math.max(3, Math.min(10, Number(sizeSlider.value) || 4));
-        if (sizeBadge) sizeBadge.textContent = `${val}×${val} · ${val * val} keping`;
+        const idx = Math.max(0, Math.min(PUZZLE_LEVELS.length - 1, Number(sizeSlider.value) || 0));
+        const lv = PUZZLE_LEVELS[idx];
+        if (sizeBadge && lv) sizeBadge.textContent = `${lv.label} · ${lv.cols * lv.rows} keping`;
       });
       sizeSlider.addEventListener("change", () => {
-        setGridSize(Number(sizeSlider.value) || 4);
+        setLevelByIndex(Number(sizeSlider.value) || 0);
       });
     }
 
@@ -1753,7 +1707,7 @@
           statusEl.textContent =
             activeFilter === "edges"
               ? "Mode Pinggiran aktif — keping tepi & sudut dipisahkan di meja biar fokus nyusun bingkai dulu!"
-              : "Semua kepingan terbuka di meja — bebas putar, geser, dan sambungkan sesama keping!";
+              : "Semua kepingan terbuka di meja — bebas geser dan sambungkan sesama keping!";
         }
       });
     });
@@ -1788,8 +1742,8 @@
             [a.row + 1, a.col]
           ];
           for (const [nr, nc] of neighbors) {
-            if (nr >= gridN || nc >= gridN) continue;
-            const b = pieces[nr * gridN + nc];
+            if (nr >= gridRows || nc >= gridCols) continue;
+            const b = pieces[nr * gridCols + nc];
             if (b && b.state === "loose" && b.groupId !== a.groupId && isPieceVisibleOnTable(b)) {
               pairs.push([a, b]);
             }
@@ -1802,7 +1756,7 @@
           bringGroupToFront(p2.groupId);
           hintState = { pieceIds: [p1.id, p2.id], ttl: 4.5 };
           if (statusEl) {
-            statusEl.textContent = "Petunjuk: 2 keping yang nyala emas di meja ini saling nyambung — coba putar & sambungin ya, sayang!";
+            statusEl.textContent = "Petunjuk: 2 keping yang nyala emas di meja ini saling nyambung — coba seret & sambungin ya, sayang!";
           }
         } else {
           // Fallback when remaining loose pieces only connect to already-locked board pieces
@@ -1896,7 +1850,6 @@
 
       clampPan();
       updateZoomUi();
-      updateRotateUi();
       if (started && !solved) {
         timerRunning = true;
         ensureLoop();
