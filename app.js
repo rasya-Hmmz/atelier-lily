@@ -1058,13 +1058,10 @@
   }
   initVoiceNotePlayer();
 
-  function getTimeAwareSubtitle(senderName = "Rasya") {
-    const hr = new Date().getHours();
+  function getTimeAwareSubtitle(recipientName = "Yuwi", senderName = "Rasya") {
+    const to = (recipientName || "Yuwi").trim();
     const who = (senderName || "Rasya").trim();
-    if (hr >= 5 && hr < 11) return `Pagi lembut · by ${who}`;
-    if (hr >= 11 && hr < 15) return `Siang tenang · by ${who}`;
-    if (hr >= 15 && hr < 19) return `Sore hangat · by ${who}`;
-    return `Malam hangat · by ${who}`;
+    return `For ${to} · by ${who}`;
   }
 
   const coverSignatureEl = document.getElementById("cover-signature");
@@ -1072,24 +1069,31 @@
 
   function renderPersonalCopy() {
     const herName = config.herName || "Sayangku";
+    const recipient = config.recipientName || "Yuwi";
     const sender = config.senderName || "Rasya";
-    document.title = `Atelier Lily Pink — Untuk ${herName}`;
+    document.title = `Untuk ${recipient} — by ${sender}`;
     coverForEl.textContent = config.coverForLabel || `Untuk ${herName}`;
     headerNameEl.textContent = `Untuk ${herName}`;
-    if (headerSubEl) headerSubEl.textContent = getTimeAwareSubtitle(sender);
+    if (headerSubEl) headerSubEl.textContent = getTimeAwareSubtitle(recipient, sender);
     if (coverSignatureEl) {
       coverSignatureEl.innerHTML = "";
-      coverSignatureEl.append("Dirancang penuh sayang · ");
-      const strong = document.createElement("strong");
-      strong.textContent = `by ${sender}`;
-      coverSignatureEl.append(strong);
+      coverSignatureEl.append("Dibuat khusus buat ");
+      const toEl = document.createElement("strong");
+      toEl.textContent = recipient;
+      coverSignatureEl.append(toEl, " · ");
+      const byEl = document.createElement("strong");
+      byEl.textContent = `by ${sender}`;
+      coverSignatureEl.append(byEl);
     }
     if (atelierCreditEl) {
       atelierCreditEl.innerHTML = "";
-      atelierCreditEl.append("Dibuat khusus penuh sayang · ");
-      const strong = document.createElement("strong");
-      strong.textContent = `by ${sender}`;
-      atelierCreditEl.append(strong);
+      atelierCreditEl.append("Dibuat khusus buat ");
+      const toEl = document.createElement("strong");
+      toEl.textContent = recipient;
+      atelierCreditEl.append(toEl, " · ");
+      const byEl = document.createElement("strong");
+      byEl.textContent = `by ${sender}`;
+      atelierCreditEl.append(byEl);
     }
     chatSenderNameEl.textContent = sender;
     if (config.introTitle) coverTitleEl.textContent = config.introTitle;
@@ -1362,22 +1366,22 @@
 
   const MOOD_RESPONSES = {
     kram: {
-      text: "Aduh kasihan banget sayang… tarik napas pelan bareng aku dari sini sambil hangatkan perutnya dulu ya.",
+      text: "Aduh kasihan banget sayang… tarik napas pelan bareng aku dulu sambil hangetin perutnya ya.",
       cta: "Buka Napas & Peluk Jauh →",
       room: "care"
     },
     manja: {
-      text: "Hari ini resmi jadi hari bebas manja sepuasnya buat princessskkuuuu! Coba putar roda manja atau gosok kuponnya ya.",
+      text: "Hari ini bebas manja sepuasnya buat princessskkuuuu! Coba puter roda manja atau gosok kuponnya deh.",
       cta: "Buka Roda Manja →",
       room: "gifts"
     },
     mellow: {
-      text: "Nggak apa-apa banget kalau hati lagi lembut hari ini, ayy—sini cerita pelan-pelan, aku selalu mendengarkan tayangggnyaaa acuuu.",
+      text: "Nggak apa-apa banget kalau lagi mellow hari ini, ayy—sini cerita aja, aku selalu dengerin tayangggnyaaa acuuu.",
       cta: "Ngobrol sama aku →",
       room: "chat"
     },
     main: {
-      text: "Sini santai dulu, ayy—coba rangkai buket lily atau susun kepingan foto kita di taman kecil ini ya, cantikku.",
+      text: "Sini santai dulu ya ayy—coba rangkai buket lily atau main puzzle di sini, cantik.",
       cta: "Buka Taman Main →",
       room: "play"
     }
@@ -1614,8 +1618,8 @@
     chatMessagesEl.innerHTML = "";
     if (forceFresh || !chatLog.length) {
       chatLog = [];
-      appendChatBubble("Hai sayangku… gimana rasanya hari ini? Pelan-pelan ya ayy, nggak usah dipaksain kuat sendirian.", "him", "", true);
-      appendChatBubble("Kalau princessskkuuuu lagi pengen dipeluk lewat kata-kata, pencet aja yang paling pas di bawah—atau ketik langsung di kolom bawah biar langsung masuk ke WhatsApp aku ya, tayangggnyaaa acuuu.", "him", "", true);
+      appendChatBubble("Hai sayang… gimana rasanya hari ini? Pelan-pelan aja ya ayy, nggak usah dipaksain kuat sendirian.", "him", "", true);
+      appendChatBubble("Kalau lagi pengen cerita atau butuh ditemenin, pencet aja pesan di bawah—atau ketik langsung biar masuk ke WhatsApp aku ya, tayangggnyaaa acuuu.", "him", "", true);
     } else {
       chatLog.forEach((m) => appendChatBubble(m.text, m.who, m.waForwardText || "", false, m.ts || ""));
     }
@@ -2777,23 +2781,23 @@
   const CARE_CHECK_ITEMS = [
     {
       id: "water",
-      label: "Minum air hangat sedikit",
-      praise: "Pinter banget sayang — air hangat bantu bikin perutmu jauh lebih tenang."
+      label: "Minum air hangat dikit-dikit",
+      praise: "Pinter banget sayang — air hangat bantu bikin perut lebih enakan."
     },
     {
       id: "eat",
-      label: "Makan sedikit biar perut nggak kosong",
-      praise: "Bagus banget ayy, yang penting ada asupan hangat masuk ke perutmu hari ini."
+      label: "Makan dikit biar perut nggak kosong",
+      praise: "Bagus banget ayy, yang penting ada yang hangat masuk ke perut hari ini."
     },
     {
       id: "warmth",
-      label: "Selimut atau kompres hangat",
-      praise: "Nah gitu dong princessskkuuuu, peluk hangat selimutnya sambil rebahan santai ya."
+      label: "Selimutan atau kompres hangat",
+      praise: "Nah gitu dong princessskkuuuu, nyaman-nyaman di selimut sambil rebahan ya."
     },
     {
       id: "rest",
-      label: "Rebahan tenang tanpa merasa bersalah",
-      praise: "Hari ini kamu nggak wajib produktif kok, tayangggnyaaa acuuu — istirahatmu nomor satu."
+      label: "Rebahan santai tanpa mikirin kerjaan",
+      praise: "Hari ini kamu nggak wajib ngapa-ngapain kok, tayangggnyaaa acuuu — istirahat dulu yang penting."
     }
   ];
   const checkedCareSet = new Set(Array.isArray(store?.getState()?.careChecks) ? store.getState().careChecks : []);

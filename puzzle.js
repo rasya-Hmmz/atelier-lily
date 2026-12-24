@@ -46,7 +46,7 @@
       src: "assets/polaroid-right.jpg",
       focusX: 0.5,
       focusY: 0.5,
-      winNote: "Hebat banget, sayang! Mau langsung aku kirimin coklat hangat & stroberinya hari ini, atau kita tabung buat dinikmati berdua nanti?"
+      winNote: "Hebat banget, sayang! Mau langsung aku kirimin coklat hangat sama stroberi hari ini, atau kita makan bareng nanti pas ketemu?"
     }
   ];
 
@@ -1540,8 +1540,8 @@
       if (statusEl) {
         const total = gridCols * gridRows;
         statusEl.textContent = announce
-          ? `Puzzle ${gridCols}×${gridRows} (${total} keping) siap — pakai zoom (+/−) atau filter Pinggiran biar makin nyaman nyusun ya, sayang!`
-          : "Meja terbuka bebas — seret & sambungkan kepingan di meja, lalu pasang ke bingkai tengah tanpa garis bantu!";
+          ? `Puzzle ${gridCols}×${gridRows} (${total} keping) siap — pakai zoom (+/−) atau filter Pinggiran biar makin gampang ya, sayang!`
+          : "Geser kepingannya bebas di meja, terus susun pelan-pelan ke bingkai tengah ya, sayang.";
       }
       // Only allocate & bake GPU caches if Puzzle tab is currently visible!
       if (visible) {

@@ -791,8 +791,8 @@
       endTitleEl.textContent = reason === "time" ? "Waktu Habis — Keren Banget Ayy!" : "Istirahat Sebentar Ya Sayang";
       endNoteEl.textContent =
         reason === "time"
-          ? `Tayangggnyaaa acuuu jaga taman lily 60 detik penuh dengan ${liliesCaught} bunga lily terkumpul!`
-          : "Awan kramnya memang nakal ya sayang, tapi princessskkuuuu tetap jago banget! Mau coba satu ronde lagi?";
+          ? `Keren banget tayangggnyaaa acuuu, dapet ${liliesCaught} bunga lily dalam 60 detik!`
+          : "Awan kramnya emang nyebelin ya sayang, tapi princessskkuuuu tetep jago kok! Mau coba lagi?";
 
       resScoreEl.textContent = String(score);
       resComboEl.textContent = `x${maxMult}`;
@@ -1034,7 +1034,7 @@
               renderHearts();
               spawnBurst(drawX, basketY - 14, "#6c557a", 14);
               popups.push({ x: drawX, y: basketY - 28, text: "-1 Nyawa", color: "#6c4868", age: 0 });
-              msgEl.textContent = "Aduh kena awan kram! Cari coklat panas buat pulihkan nyawa.";
+              msgEl.textContent = "Aduh kena awan kram! Cari coklat panas buat balikin nyawa ya.";
               hooks.onTone?.(196, 0.35, 0.04);
               hooks.onVibrate?.(35);
               if (hearts <= 0) {
@@ -1070,7 +1070,7 @@
                 hearts += 1;
                 renderHearts();
                 label = `+${pts} · +1 Nyawa`;
-                msgEl.textContent = "Coklat hangat memulihkan +1 nyawa!";
+                msgEl.textContent = "Coklat hangatnya balikin +1 nyawa!";
               } else {
                 label = `+${pts} Hangat!`;
               }

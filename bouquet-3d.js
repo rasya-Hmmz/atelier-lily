@@ -897,7 +897,7 @@ function initBouquetStudio3D(hooks) {
     const waNum = (hooks.getWhatsappNumber?.() || "").replace(/\D/g, "");
     if (waNum) {
       const noteTxt = (noteInput.value || "").trim() || "Untuk Sayangku";
-      const waMsg = `Sayang, aku baru merangkai buket lily ("${noteTxt}") di taman kecil kita nih! Cantik nggak?`;
+      const waMsg = `Sayang, aku baru bikin buket lily ("${noteTxt}") di taman kecil kita nih! Cantik nggak?`;
       statusEl.innerHTML = `Foto buket buat sayang udah kesimpan! <a class="inline-wa-link" href="https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener">Kirim kabar ke WA aku ↗</a>`;
     } else {
       statusEl.textContent = "Foto buket udah kesimpan buat tayangggnyaaa acuuu!";
@@ -1022,7 +1022,7 @@ function initBouquetStudio3D(hooks) {
       })
       .catch((err) => {
         console.error("Failed loading 3D bouquet models:", err);
-        if (loaderBadge) loaderBadge.textContent = "Buketnya lagi sebentar malu-malu, coba muat ulang halaman ya sayang.";
+        if (loaderBadge) loaderBadge.textContent = "Buketnya bentar ya lagi loading, coba refresh sekali lagi ya sayang.";
       });
   }
 
