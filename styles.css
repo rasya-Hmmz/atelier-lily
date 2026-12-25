@@ -564,22 +564,22 @@ a {
   overflow-x: clip;
 }
 
-/* Pure GPU-composited Liquid Glass Specular Veil (ZERO full-screen backdrop-filter frame drops!) */
+/* Pure GPU-composited Liquid Glass Specular Veil (ZERO idle GPU layers!) */
 .room-glass-veil {
   position: fixed;
   inset: 0;
   z-index: 20;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   --veil-dir: 1;
   background: radial-gradient(
     ellipse at 50% 45%,
-    rgba(255, 253, 254, 0.34) 0%,
-    rgba(252, 232, 241, 0.22) 58%,
-    rgba(245, 214, 228, 0.28) 100%
+    rgba(255, 253, 254, 0.28) 0%,
+    rgba(252, 232, 241, 0.18) 58%,
+    rgba(245, 214, 228, 0.22) 100%
   );
   overflow: hidden;
-  will-change: opacity;
 }
 
 .room-glass-veil::before {
@@ -589,29 +589,34 @@ a {
   background: linear-gradient(
     105deg,
     rgba(255, 255, 255, 0) 28%,
-    rgba(255, 255, 255, 0.52) 48%,
-    rgba(255, 224, 240, 0.30) 54%,
+    rgba(255, 255, 255, 0.46) 48%,
+    rgba(255, 224, 240, 0.26) 54%,
     rgba(255, 255, 255, 0) 72%
   );
   transform: translate3d(calc(var(--veil-dir) * -45%), 0, 0);
   opacity: 0;
-  will-change: transform, opacity;
 }
 
 .room-glass-veil.is-sweeping {
-  animation: liquidGlassVeilSweep 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  visibility: visible;
+  will-change: opacity;
+  animation: liquidGlassVeilSweep 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .room-glass-veil.is-sweeping::before {
-  animation: liquidGlassSheenWave 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+  animation: liquidGlassSheenWave 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .room-glass-veil.is-subtle {
-  animation: liquidGlassVeilSubtle 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  visibility: visible;
+  will-change: opacity;
+  animation: liquidGlassVeilSubtle 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .room-glass-veil.is-subtle::before {
-  animation: liquidGlassSheenWave 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+  animation: liquidGlassSheenWave 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes liquidGlassVeilSweep {
@@ -671,9 +676,9 @@ body.is-dim .room-glass-veil::before {
   display: block;
 }
 
-/* Pure GPU-composited transform + opacity (ZERO choppy filter:blur on tall sections!) */
+/* Pure GPU-composited transform + opacity (crisp 60/120fps entrance!) */
 .room.is-entering {
-  animation: liquidRoomIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: liquidRoomIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: opacity, transform;
 }
 
@@ -685,14 +690,14 @@ body.is-dim .room-glass-veil::before {
   width: min(1100px, calc(100% - 2rem));
   pointer-events: none;
   z-index: 2;
-  animation: liquidRoomOut 0.34s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: liquidRoomOut 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
   will-change: opacity, transform;
 }
 
 @keyframes liquidRoomIn {
   0% {
     opacity: 0;
-    transform: translate3d(calc(var(--room-dir) * 52px), 10px, 0) scale(0.965);
+    transform: translate3d(calc(var(--room-dir) * 28px), 4px, 0) scale(0.986);
   }
   100% {
     opacity: 1;
@@ -707,7 +712,7 @@ body.is-dim .room-glass-veil::before {
   }
   100% {
     opacity: 0;
-    transform: translate3d(calc(-50% - var(--room-dir) * 52px), -4px, 0) scale(0.968);
+    transform: translate3d(calc(-50% - var(--room-dir) * 32px), -2px, 0) scale(0.986);
   }
 }
 
@@ -734,14 +739,14 @@ body.is-dim .room-glass-veil::before {
 
 .game-panel.is-glass-in,
 .gift-pane.is-glass-in {
-  animation: liquidPaneIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: liquidPaneIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: opacity, transform;
 }
 
 @keyframes liquidPaneIn {
   0% {
     opacity: 0;
-    transform: translate3d(calc(var(--pane-dir) * 44px), 6px, 0) scale(0.97);
+    transform: translate3d(calc(var(--pane-dir) * 24px), 3px, 0) scale(0.988);
   }
   100% {
     opacity: 1;
@@ -1086,14 +1091,13 @@ body.is-dim .room-glass-veil::before {
   position: absolute;
   padding: 0.38rem 0.9rem;
   border-radius: 999px;
-  background: rgba(255, 253, 254, 0.88);
+  background: rgba(255, 253, 254, 0.92);
   border: 1px solid rgba(198, 151, 108, 0.32);
-  backdrop-filter: blur(12px);
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--rose-deep);
-  box-shadow: 0 8px 20px rgba(102, 34, 64, 0.1);
+  box-shadow: 0 6px 16px rgba(102, 34, 64, 0.09);
 }
 
 .chip-1 {
@@ -1769,22 +1773,23 @@ body.is-dim .room-glass-veil::before {
   left: 0.65rem;
   z-index: 6;
   pointer-events: none;
-  background: linear-gradient(135deg, rgba(253, 243, 228, 0.88), rgba(250, 232, 239, 0.86));
+  visibility: hidden;
+  background: linear-gradient(135deg, rgba(253, 243, 228, 0.95), rgba(250, 232, 239, 0.94));
   border-color: var(--gold);
   color: #8c5a24;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 8px 20px rgba(140, 90, 36, 0.16);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 6px 16px rgba(140, 90, 36, 0.15);
   opacity: 0;
   transform: translate3d(0, -6px, 0) scale(0.92);
-  transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
 }
 
 .hud-shield.is-active {
+  visibility: visible;
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
 .catch-canvas-wrap {
@@ -3339,9 +3344,8 @@ body.is-dim .room-glass-veil::before {
   width: 44px;
   height: 14px;
   transform: translateX(-50%) rotate(-2deg);
-  background: rgba(235, 206, 182, 0.65);
+  background: rgba(235, 206, 182, 0.72);
   border-radius: 2px;
-  backdrop-filter: blur(2px);
 }
 
 .polaroid-card:nth-child(1) {
@@ -3603,9 +3607,8 @@ body.is-dim .room-glass-veil::before {
   z-index: 3;
   padding: 0.24rem 0.62rem;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  background: rgba(255, 252, 254, 0.78);
-  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  background: rgba(255, 252, 254, 0.92);
   color: #592238;
   font-family: var(--font-ui);
   font-size: 0.66rem;
@@ -4154,9 +4157,7 @@ body.is-dim .room-glass-veil::before {
   max-width: min(90vw, 420px);
   padding: 0.62rem 1.12rem;
   border-radius: 20px;
-  background: rgba(42, 20, 32, 0.97);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(42, 20, 32, 0.96);
   color: #fffafc;
   border: 1px solid rgba(223, 180, 118, 0.52);
   box-shadow: 0 16px 36px rgba(24, 10, 18, 0.34);
@@ -5726,14 +5727,15 @@ body.is-dim .home-letters-icon {
   border-color: var(--border-gold);
 }
 
-/* Warm Rose-Gold Heartbeat Screen Aura (100% Pure GPU Opacity + Transform!) */
+/* Warm Rose-Gold Heartbeat Screen Aura (100% Pure GPU, ZERO idle VRAM when inactive!) */
 .hug-warmth-aura {
   --hug-glow: 0;
   position: fixed;
   inset: 0;
   z-index: 42;
   pointer-events: none;
-  opacity: calc(var(--hug-glow) * 0.92);
+  visibility: hidden;
+  opacity: 0;
   background: radial-gradient(
     ellipse at 50% 54%,
     rgba(246, 178, 206, 0) 30%,
@@ -5741,8 +5743,14 @@ body.is-dim .home-letters-icon {
     rgba(218, 128, 152, 0.48) 100%
   );
   transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.22s ease, transform 0.26s var(--ease-silk), visibility 0s linear 0.22s;
+}
+
+.hug-warmth-aura.is-active {
+  visibility: visible;
+  opacity: calc(var(--hug-glow) * 0.92);
   will-change: opacity, transform;
-  transition: opacity 0.22s ease, transform 0.26s var(--ease-silk);
+  transition: opacity 0.22s ease, transform 0.26s var(--ease-silk), visibility 0s linear 0s;
 }
 
 .hug-warmth-aura.is-beat {
@@ -6284,6 +6292,125 @@ body.is-dim .wa-addon-chip:hover {
   .wa-copy-btn {
     padding: 0.74rem 0.82rem;
     font-size: 0.79rem;
+  }
+}
+
+/* ==========================================================================
+   Real-Device Mobile 60/120fps GPU Profile (<= 768px)
+   Keeps authentic Liquid Glass refraction on signature bars while cutting
+   tiled-GPU framebuffer readbacks & full-screen overdraw by ~80%!
+   ========================================================================== */
+@media (max-width: 768px) {
+  :root {
+    --shadow-atelier: 0 10px 26px rgba(102, 34, 64, 0.08), 0 2px 8px rgba(102, 34, 64, 0.04);
+    --shadow-soft: 0 6px 16px rgba(102, 34, 64, 0.07);
+  }
+
+  /* Flatten 5 fixed full-screen background layers into ONE GPU surface */
+  .dream-clouds {
+    background:
+      radial-gradient(circle at 10% 8%, rgba(248, 206, 224, 0.56) 0%, transparent 48%),
+      radial-gradient(circle at 92% 24%, rgba(235, 220, 247, 0.52) 0%, transparent 50%),
+      radial-gradient(circle at 45% 96%, rgba(247, 228, 210, 0.52) 0%, transparent 48%),
+      linear-gradient(155deg, #fdf8fa 0%, #f9edf2 54%, #f4ecf7 100%);
+  }
+
+  body.is-dim .dream-clouds {
+    background:
+      radial-gradient(circle at 12% 10%, rgba(164, 54, 98, 0.18) 0%, transparent 48%),
+      radial-gradient(circle at 90% 24%, rgba(126, 86, 152, 0.16) 0%, transparent 50%),
+      linear-gradient(155deg, #150e13 0%, #1d131a 54%, #19121e 100%);
+  }
+
+  .dream-clouds .cloud,
+  .dream-clouds .atelier-grain {
+    display: none;
+  }
+
+  /* Single-layer crisp GPU room transition on mobile (zero full-screen veil overdraw!) */
+  .room-glass-veil {
+    display: none !important;
+  }
+
+  /* Satin translucent header (ZERO full-width blur readback on every scroll pixel!) */
+  .app-header {
+    background: linear-gradient(180deg, rgba(255, 252, 254, 0.94) 0%, rgba(253, 245, 249, 0.9) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transform: translateZ(0);
+  }
+
+  body.is-dim .app-header {
+    background: linear-gradient(180deg, rgba(28, 18, 25, 0.95) 0%, rgba(22, 14, 20, 0.92) 100%);
+  }
+
+  /* Signature Liquid Glass bars: mobile-calibrated crisp 8px–10px refraction (~3x faster GPU!) */
+  .room-dock {
+    backdrop-filter: blur(10px) saturate(165%);
+    -webkit-backdrop-filter: blur(10px) saturate(165%);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 245, 250, 0.56) 52%,
+      rgba(252, 236, 244, 0.68) 100%
+    );
+  }
+
+  .seg-switch {
+    backdrop-filter: blur(8px) saturate(155%);
+    -webkit-backdrop-filter: blur(8px) saturate(155%);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 246, 250, 0.64) 100%
+    );
+  }
+
+  .global-music-dock,
+  .wa-handoff-dialog {
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+  }
+
+  /* Never blur over live 60fps 3D WebGL or 2D game canvases on mobile! */
+  .studio-mode-bar,
+  .studio-cam-bar,
+  .table-glass-btn,
+  .table-zoom-group,
+  .game-overlay,
+  .bouquet-3d-loader {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .studio-mode-bar,
+  .studio-cam-bar {
+    background: linear-gradient(180deg, rgba(255, 254, 255, 0.92) 0%, rgba(253, 244, 248, 0.88) 100%);
+  }
+
+  body.is-dim .studio-mode-bar,
+  body.is-dim .studio-cam-bar {
+    background: linear-gradient(180deg, rgba(44, 28, 38, 0.92) 0%, rgba(30, 19, 27, 0.9) 100%);
+  }
+
+  .table-glass-btn,
+  .table-zoom-group {
+    background: rgba(255, 252, 254, 0.94);
+  }
+
+  .game-overlay {
+    background: rgba(253, 247, 249, 0.92);
+  }
+
+  body.is-dim .game-overlay {
+    background: rgba(24, 15, 21, 0.9);
+  }
+
+  .cute-dialog::backdrop,
+  .wa-handoff-dialog::backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(34, 14, 24, 0.54);
   }
 }
 

@@ -533,14 +533,15 @@
     startFxLoop();
   }
 
-  // Event-driven FX loop: 0% idle GPU when no tap blooms or petal bursts are active!
-  // Prevents full-screen canvas repaints from invalidating backdrop-filter glass bars 60x/sec!
+  // Event-driven FX loop: 0% idle GPU & ZERO idle VRAM when no tap blooms or petal bursts are active!
   let fxRafId = null;
   let lastFxTs = 0;
+  if (fxCanvas) fxCanvas.style.display = "none";
 
   function animateFx(ts) {
     if (document.hidden || (petals.length === 0 && tapBlooms.length === 0)) {
       fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (fxCanvas) fxCanvas.style.display = "none";
       fxRafId = null;
       lastFxTs = 0;
       return;
@@ -599,6 +600,7 @@
   function startFxLoop() {
     if (prefersReducedMotion || document.hidden || fxRafId !== null) return;
     if (petals.length === 0 && tapBlooms.length === 0) return;
+    if (fxCanvas && fxCanvas.style.display === "none") fxCanvas.style.display = "block";
     lastFxTs = 0;
     fxRafId = window.requestAnimationFrame(animateFx);
   }
@@ -607,11 +609,37 @@
     if (!document.hidden) startFxLoop();
   });
 
-  document.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button, a, input, canvas, iframe, dialog, #home-lily-card, .polaroid-card")) return;
-    spawnTapBloom(e.clientX, e.clientY);
-    spawnPetals(4, e.clientX, e.clientY);
-    playChime(null, 0.85, 0.022);
+  // Only bloom on an intentional clean TAP (NEVER on scroll start — keeps mobile scroll 100% 60/120fps!)
+  let bgTapStart = null;
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.target.closest("button, a, input, textarea, canvas, iframe, dialog, #home-lily-card, .polaroid-card, .has-liquid-lens")) {
+        bgTapStart = null;
+        return;
+      }
+      bgTapStart = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    "pointerup",
+    (e) => {
+      if (!bgTapStart || bgTapStart.id !== e.pointerId) return;
+      const dx = Math.abs(e.clientX - bgTapStart.x);
+      const dy = Math.abs(e.clientY - bgTapStart.y);
+      const dt = performance.now() - bgTapStart.t;
+      bgTapStart = null;
+      if (dx < 9 && dy < 9 && dt < 280) {
+        spawnTapBloom(e.clientX, e.clientY);
+        spawnPetals(4, e.clientX, e.clientY);
+        playChime(null, 0.85, 0.022);
+      }
+    },
+    { passive: true }
+  );
+  document.addEventListener("pointercancel", () => {
+    bgTapStart = null;
   });
 
   // =========================================================================
@@ -1337,7 +1365,8 @@
 
   let veilTimer = null;
   function triggerGlassVeil(subtle = false, dir = 1) {
-    if (!roomGlassVeil || prefersReducedMotion) return;
+    // Skip full-screen veil on mobile (<= 768px) to prevent extra full-screen GPU overdraw!
+    if (!roomGlassVeil || prefersReducedMotion || window.innerWidth <= 768) return;
     roomGlassVeil.style.setProperty("--veil-dir", String(dir >= 0 ? 1 : -1));
     roomGlassVeil.classList.remove("is-sweeping", "is-subtle");
     void roomGlassVeil.offsetWidth;
@@ -1346,7 +1375,7 @@
     veilTimer = window.setTimeout(() => {
       roomGlassVeil.classList.remove("is-sweeping", "is-subtle");
       veilTimer = null;
-    }, subtle ? 460 : 560);
+    }, subtle ? 380 : 440);
   }
 
   function triggerStageGlassRipple(el) {
@@ -1391,13 +1420,12 @@
       [panelCatch, panelBouquet, panelPuzzle].forEach((el) => el?.classList.remove("is-glass-in"));
       if (targetPanel) {
         targetPanel.style.setProperty("--pane-dir", String(dir));
-        void targetPanel.offsetWidth;
         targetPanel.classList.add("is-glass-in");
         if (gameAnimTimer) window.clearTimeout(gameAnimTimer);
         gameAnimTimer = window.setTimeout(() => {
           targetPanel.classList.remove("is-glass-in");
           gameAnimTimer = null;
-        }, 500);
+        }, 350);
       }
       triggerGlassVeil(true, dir);
     }
@@ -1493,9 +1521,10 @@
     const prevIdx = ROOM_ORDER.indexOf(prevKey);
     const nextIdx = ROOM_ORDER.indexOf(roomKey);
     const dir = nextIdx >= prevIdx ? 1 : -1;
+    const isMobileViewport = window.innerWidth <= 768;
     const prevRoomEl = document.querySelector(`.room[data-room="${prevKey}"]`);
     const nextRoomEl = document.querySelector(`.room[data-room="${roomKey}"]`);
-    const leaveTop = prevRoomEl ? prevRoomEl.offsetTop : 82;
+    const leaveTop = !isMobileViewport && prevRoomEl ? prevRoomEl.offsetTop : 82;
 
     clearRoomTransitions();
     activeRoom = roomKey;
@@ -1528,11 +1557,13 @@
       else tab.removeAttribute("aria-current");
     });
 
-    // Reset scroll BEFORE capturing leaveTop so leaving room never jumps mid-fade!
+    // Reset scroll cleanly to top for the newly active room
     const prevScroll = window.scrollY || document.documentElement.scrollTop || 0;
-    window.scrollTo({ top: 0, behavior: "auto" });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
+    if (prevScroll > 0) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
 
     if (!prefersReducedMotion && prevRoomEl && nextRoomEl && prevRoomEl !== nextRoomEl) {
       const startX = prevRoomEl.dataset.dragShiftX || "0px";
@@ -1545,33 +1576,35 @@
       prevRoomEl.style.transform = "";
       prevRoomEl.style.opacity = "";
 
-      prevRoomEl.style.setProperty("--room-dir", String(dir));
-      prevRoomEl.style.setProperty("--leave-top", `${Math.max(0, leaveTop - prevScroll)}px`);
-      prevRoomEl.style.setProperty("--leave-start-x", startX);
-      prevRoomEl.style.setProperty("--leave-start-scale", startScale);
-      prevRoomEl.style.setProperty("--leave-start-opacity", startOpacity);
-      prevRoomEl.classList.add("is-leaving");
+      // On mobile (<= 768px), animate ONE single GPU room layer (avoids 2x full-page texture upload stutter!)
+      if (!isMobileViewport) {
+        prevRoomEl.style.setProperty("--room-dir", String(dir));
+        prevRoomEl.style.setProperty("--leave-top", `${Math.max(0, leaveTop - prevScroll)}px`);
+        prevRoomEl.style.setProperty("--leave-start-x", startX);
+        prevRoomEl.style.setProperty("--leave-start-scale", startScale);
+        prevRoomEl.style.setProperty("--leave-start-opacity", startOpacity);
+        prevRoomEl.classList.add("is-leaving");
+
+        roomLeaveTimer = window.setTimeout(() => {
+          prevRoomEl.classList.remove("is-leaving");
+          prevRoomEl.style.removeProperty("--leave-start-x");
+          prevRoomEl.style.removeProperty("--leave-start-scale");
+          prevRoomEl.style.removeProperty("--leave-start-opacity");
+          roomLeaveTimer = null;
+        }, 300);
+      }
 
       nextRoomEl.style.setProperty("--room-dir", String(dir));
-      void nextRoomEl.offsetWidth;
       nextRoomEl.classList.add("is-entering");
 
       triggerGlassVeil(false, dir);
 
-      roomLeaveTimer = window.setTimeout(() => {
-        prevRoomEl.classList.remove("is-leaving");
-        prevRoomEl.style.removeProperty("--leave-start-x");
-        prevRoomEl.style.removeProperty("--leave-start-scale");
-        prevRoomEl.style.removeProperty("--leave-start-opacity");
-        roomLeaveTimer = null;
-      }, 360);
       roomEnterTimer = window.setTimeout(() => {
         nextRoomEl.classList.remove("is-entering");
         roomEnterTimer = null;
-      }, 560);
+      }, 380);
     }
 
-    spawnPetals(5);
     playChime(587.33, 0.75, 0.022);
 
     if (roomKey === "play") {
@@ -1995,13 +2028,12 @@
     if (changed && !prefersReducedMotion && giftPanes[key]) {
       const pane = giftPanes[key];
       pane.style.setProperty("--pane-dir", String(dir));
-      void pane.offsetWidth;
       pane.classList.add("is-glass-in");
       if (giftAnimTimer) window.clearTimeout(giftAnimTimer);
       giftAnimTimer = window.setTimeout(() => {
         pane.classList.remove("is-glass-in");
         giftAnimTimer = null;
-      }, 500);
+      }, 350);
       triggerGlassVeil(true, dir);
     }
     if (key === "wheel") window.requestAnimationFrame(drawSpinWheel);
@@ -3149,8 +3181,9 @@
     let vx = 0, vy = 0, vw = 0, vh = 0;
     let tx = 0, ty = 0, tw = 0, th = 0;
     let baseW = 0, baseH = 0;
-    let glideTabs = [];
+    let glideMetrics = [];
     let lensUnderTab = null;
+    let activeDragFollow = null;
 
     function clearLensUnder() {
       container.classList.remove("is-bar-gliding");
@@ -3158,21 +3191,21 @@
         lensUnderTab.classList.remove("is-lens-under");
         lensUnderTab = null;
       }
-      glideTabs = [];
+      glideMetrics = [];
     }
 
+    // 100% pure float math — ZERO DOM layout reads inside 60/120fps stepSpring!
     function updateLensUnder() {
-      if (isDragging || !glideTabs.length) return;
+      if (isDragging || !glideMetrics.length) return;
       const cx = x + w * 0.5;
-      let nearest = glideTabs[0];
+      let nearest = glideMetrics[0].el;
       let bestDist = Infinity;
-      for (let i = 0; i < glideTabs.length; i++) {
-        const t = glideTabs[i];
-        const tc = t.offsetLeft + t.offsetWidth * 0.5;
-        const d = Math.abs(cx - tc);
+      for (let i = 0; i < glideMetrics.length; i++) {
+        const m = glideMetrics[i];
+        const d = Math.abs(cx - m.center);
         if (d < bestDist) {
           bestDist = d;
-          nearest = t;
+          nearest = m.el;
         }
       }
       if (nearest !== lensUnderTab) {
@@ -3274,7 +3307,11 @@
       }
 
       applyLens(sx, sy);
-      updateLensUnder();
+      if (isDragging && activeDragFollow) {
+        activeDragFollow();
+      } else {
+        updateLensUnder();
+      }
       rafId = window.requestAnimationFrame(stepSpring);
     }
 
@@ -3327,7 +3364,11 @@
         if (dist > 0.35) {
           if (dist > 1) {
             lens.classList.add("is-gliding");
-            glideTabs = [...container.querySelectorAll(itemSelector)];
+            // Snapshot tab centers ONCE before gliding (ZERO layout reads during 60/120fps spring!)
+            glideMetrics = [...container.querySelectorAll(itemSelector)].map((el) => ({
+              el,
+              center: el.offsetLeft + el.offsetWidth * 0.5
+            }));
             container.classList.add("is-bar-gliding");
             updateLensUnder();
           }
@@ -3387,7 +3428,7 @@
       let startActiveCenter = 0;
       let grabOffsetX = 0;
       let dragRect = null;
-      let dragTabs = [];
+      let dragMetrics = [];
       let hoveredTab = null;
       let dragTargetEl = null;
       let dragVelX = 0;
@@ -3400,6 +3441,23 @@
         const t = Math.max(0, Math.min(1, u));
         return t * t * (3 - 2 * t);
       }
+
+      // Sync dragged room/pane inside rAF stepSpring — butter-smooth 60/120fps with ZERO raw touch jitter!
+      activeDragFollow = () => {
+        if (!dragTargetEl || !dragRect || prefersReducedMotion) return;
+        const lensCenterNow = x + w * 0.5;
+        const deltaFromStart = lensCenterNow - startActiveCenter;
+        const barSpan = Math.max(80, dragRect.width * 0.72);
+        const norm = Math.max(-1, Math.min(1, deltaFromStart / barSpan));
+        const shiftX = -Math.sign(deltaFromStart) * Math.min(26, Math.abs(deltaFromStart) * 0.16);
+        const scaleVal = 1 - Math.min(0.012, Math.abs(norm) * 0.012);
+        const opacityVal = 1 - Math.min(0.13, Math.abs(norm) * 0.13);
+        dragTargetEl.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0) scale(${scaleVal.toFixed(4)})`;
+        dragTargetEl.style.opacity = opacityVal.toFixed(3);
+        dragTargetEl.dataset.dragShiftX = `${shiftX.toFixed(2)}px`;
+        dragTargetEl.dataset.dragScale = scaleVal.toFixed(4);
+        dragTargetEl.dataset.dragOpacity = opacityVal.toFixed(3);
+      };
 
       function clearDragContent(smoothBack) {
         if (!dragTargetEl) return;
@@ -3456,14 +3514,19 @@
         lastMoveTs = performance.now();
         dragVelX = 0;
         hoveredTab = null;
+        // Measure ONCE on pointerdown — ZERO layout reads during 120Hz pointermove!
         dragRect = container.getBoundingClientRect();
-        dragTabs = [...container.querySelectorAll(itemSelector)];
-        startActiveTab = container.querySelector(`${itemSelector}.is-active`) || dragTabs[0] || null;
-        startActiveCenter = startActiveTab ? startActiveTab.offsetLeft + startActiveTab.offsetWidth * 0.5 : 0;
+        dragMetrics = [...container.querySelectorAll(itemSelector)].map((el) => {
+          const left = el.offsetLeft;
+          const width = el.offsetWidth;
+          return { el, left, top: el.offsetTop, width, height: el.offsetHeight, center: left + width * 0.5 };
+        });
+        const activeMetric = dragMetrics.find((m) => m.el.classList.contains("is-active")) || dragMetrics[0] || null;
+        startActiveTab = activeMetric ? activeMetric.el : null;
+        startActiveCenter = activeMetric ? activeMetric.center : 0;
 
         const downLocalX = e.clientX - dragRect.left;
         const lensCenter = x + w * 0.5;
-        // If grabbing inside the active pill, preserve finger grip offset so there is ZERO initial jump!
         if (downLocalX >= x - 6 && downLocalX <= x + w + 6) {
           grabOffsetX = downLocalX - lensCenter;
         } else {
@@ -3503,9 +3566,7 @@
           }
         }
 
-        const tabs = dragTabs.length ? dragTabs : [...container.querySelectorAll(itemSelector)];
-        if (!tabs.length) return;
-        const rect = dragRect || container.getBoundingClientRect();
+        if (!dragMetrics.length || !dragRect) return;
         const now = performance.now();
         const stepDt = Math.max(4, now - lastMoveTs);
         const instVel = ((e.clientX - lastMoveX) / stepDt) * 1000;
@@ -3513,46 +3574,46 @@
         lastMoveX = e.clientX;
         lastMoveTs = now;
 
-        // Smoothly center grip offset as finger travels so dragging across the bar feels centered & effortless
         const decay = Math.max(0, 1 - Math.abs(dx) / 56);
-        const effLocalX = e.clientX - rect.left - grabOffsetX * decay;
+        const effLocalX = e.clientX - dragRect.left - grabOffsetX * decay;
 
-        // Continuously interpolate droplet width & height between adjacent tab centers (ZERO discrete width jumps!)
-        const centers = tabs.map((t) => t.offsetLeft + t.offsetWidth * 0.5);
-        let interpW = tabs[0].offsetWidth;
-        let interpH = tabs[0].offsetHeight;
-        let interpY = tabs[0].offsetTop;
+        // 100% pure cached float math — ZERO DOM layout reads!
+        const firstM = dragMetrics[0];
+        const lastM = dragMetrics[dragMetrics.length - 1];
+        let interpW = firstM.width;
+        let interpH = firstM.height;
+        let interpY = firstM.top;
 
-        if (effLocalX <= centers[0]) {
-          interpW = tabs[0].offsetWidth;
-          interpH = tabs[0].offsetHeight;
-          interpY = tabs[0].offsetTop;
-        } else if (effLocalX >= centers[centers.length - 1]) {
-          const lastT = tabs[tabs.length - 1];
-          interpW = lastT.offsetWidth;
-          interpH = lastT.offsetHeight;
-          interpY = lastT.offsetTop;
+        if (effLocalX <= firstM.center) {
+          interpW = firstM.width;
+          interpH = firstM.height;
+          interpY = firstM.top;
+        } else if (effLocalX >= lastM.center) {
+          interpW = lastM.width;
+          interpH = lastM.height;
+          interpY = lastM.top;
         } else {
-          for (let i = 0; i < centers.length - 1; i++) {
-            if (effLocalX >= centers[i] && effLocalX <= centers[i + 1]) {
-              const span = Math.max(1, centers[i + 1] - centers[i]);
-              const u = smoothstep01((effLocalX - centers[i]) / span);
-              interpW = tabs[i].offsetWidth + (tabs[i + 1].offsetWidth - tabs[i].offsetWidth) * u;
-              interpH = tabs[i].offsetHeight + (tabs[i + 1].offsetHeight - tabs[i].offsetHeight) * u;
-              interpY = tabs[i].offsetTop + (tabs[i + 1].offsetTop - tabs[i].offsetTop) * u;
+          for (let i = 0; i < dragMetrics.length - 1; i++) {
+            const a = dragMetrics[i];
+            const b = dragMetrics[i + 1];
+            if (effLocalX >= a.center && effLocalX <= b.center) {
+              const span = Math.max(1, b.center - a.center);
+              const u = smoothstep01((effLocalX - a.center) / span);
+              interpW = a.width + (b.width - a.width) * u;
+              interpH = a.height + (b.height - a.height) * u;
+              interpY = a.top + (b.top - a.top) * u;
               break;
             }
           }
         }
 
-        // Find nearest tab under the droplet center for crisp unified highlight + micro-haptic tick
-        let bestTab = tabs[0];
+        let bestTab = firstM.el;
         let bestDist = Infinity;
-        for (let i = 0; i < tabs.length; i++) {
-          const d = Math.abs(effLocalX - centers[i]);
+        for (let i = 0; i < dragMetrics.length; i++) {
+          const d = Math.abs(effLocalX - dragMetrics[i].center);
           if (d < bestDist) {
             bestDist = d;
-            bestTab = tabs[i];
+            bestTab = dragMetrics[i].el;
           }
         }
 
@@ -3563,13 +3624,10 @@
           gentleVibrate(6);
         }
 
-        const first = tabs[0];
-        const last = tabs[tabs.length - 1];
-        const minLeft = first.offsetLeft;
-        const maxLeft = last.offsetLeft + last.offsetWidth - interpW;
+        const minLeft = firstM.left;
+        const maxLeft = lastM.left + lastM.width - interpW;
         const rawLeft = effLocalX - interpW * 0.5;
 
-        // Elastic 22% rubber-band past bar edges + subtle elastic bar flex like native iOS 26!
         let nextLeft = rawLeft;
         let overscroll = 0;
         if (rawLeft < minLeft) {
@@ -3579,9 +3637,11 @@
           overscroll = rawLeft - maxLeft;
           nextLeft = maxLeft + overscroll * 0.22;
         }
-        if (allowBarRubber) {
+        if (allowBarRubber && overscroll !== 0) {
           const rubberBar = Math.max(-5.5, Math.min(5.5, overscroll * 0.14));
           container.style.setProperty("--bar-rubber-x", `${rubberBar.toFixed(2)}px`);
+        } else if (allowBarRubber) {
+          container.style.setProperty("--bar-rubber-x", "0px");
         }
 
         tx = nextLeft;
@@ -3589,24 +3649,11 @@
         tw = interpW;
         th = interpH;
         lens.style.opacity = "1";
-        container.style.setProperty("--lg-x", `${Math.max(0, Math.min(rect.width, effLocalX)).toFixed(1)}px`);
-        container.style.setProperty("--lg-y", `${(rect.height * 0.5).toFixed(1)}px`);
-        container.style.setProperty("--lg-sheen", "1");
 
-        // Live unified content follow: active room/pane drifts gently in sync with the slide bar!
-        if (dragTargetEl && !prefersReducedMotion) {
-          const lensCenterNow = nextLeft + interpW * 0.5;
-          const deltaFromStart = lensCenterNow - startActiveCenter;
-          const barSpan = Math.max(80, rect.width * 0.72);
-          const norm = Math.max(-1, Math.min(1, deltaFromStart / barSpan));
-          const shiftX = -Math.sign(deltaFromStart) * Math.min(28, Math.abs(deltaFromStart) * 0.17);
-          const scaleVal = 1 - Math.min(0.014, Math.abs(norm) * 0.014);
-          const opacityVal = 1 - Math.min(0.14, Math.abs(norm) * 0.14);
-          dragTargetEl.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0) scale(${scaleVal.toFixed(4)})`;
-          dragTargetEl.style.opacity = opacityVal.toFixed(3);
-          dragTargetEl.dataset.dragShiftX = `${shiftX.toFixed(2)}px`;
-          dragTargetEl.dataset.dragScale = scaleVal.toFixed(4);
-          dragTargetEl.dataset.dragOpacity = opacityVal.toFixed(3);
+        if (e.pointerType === "mouse") {
+          container.style.setProperty("--lg-x", `${Math.max(0, Math.min(dragRect.width, effLocalX)).toFixed(1)}px`);
+          container.style.setProperty("--lg-y", `${(dragRect.height * 0.5).toFixed(1)}px`);
+          container.style.setProperty("--lg-sheen", "1");
         }
 
         wakeSpring();
@@ -3619,7 +3666,7 @@
 
         if (!isDragging) {
           dragRect = null;
-          dragTabs = [];
+          dragMetrics = [];
           return;
         }
         isDragging = false;
@@ -3631,12 +3678,11 @@
         }
 
         let targetTab = hoveredTab;
-        // Quick short flick gesture: smoothly advance 1 tab in the flick direction!
-        if (targetTab && targetTab === startActiveTab && Math.abs(dragVelX) > 320 && dragTabs.length > 1) {
-          const curIdx = dragTabs.indexOf(startActiveTab);
+        if (targetTab && targetTab === startActiveTab && Math.abs(dragVelX) > 320 && dragMetrics.length > 1) {
+          const curIdx = dragMetrics.findIndex((m) => m.el === startActiveTab);
           if (curIdx >= 0) {
-            const flickIdx = Math.max(0, Math.min(dragTabs.length - 1, curIdx + (dragVelX > 0 ? 1 : -1)));
-            targetTab = dragTabs[flickIdx];
+            const flickIdx = Math.max(0, Math.min(dragMetrics.length - 1, curIdx + (dragVelX > 0 ? 1 : -1)));
+            targetTab = dragMetrics[flickIdx].el;
           }
         }
 
@@ -3645,7 +3691,6 @@
           hoveredTab = null;
         }
 
-        // Preserve finger release momentum smoothly into the landing spring!
         vx = Math.max(-720, Math.min(720, vx * 0.45 + dragVelX * 0.35));
 
         suppressNextClick = true;
@@ -3656,7 +3701,7 @@
         const willSwitch = Boolean(targetTab && !targetTab.classList.contains("is-active"));
         clearDragContent(!willSwitch);
         dragRect = null;
-        dragTabs = [];
+        dragMetrics = [];
 
         if (willSwitch) {
           targetTab.click();
