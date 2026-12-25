@@ -702,13 +702,28 @@ body.is-dim .room-glass-veil::before {
 
 @keyframes liquidRoomOut {
   0% {
-    opacity: 0.94;
-    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: var(--leave-start-opacity, 0.94);
+    transform: translate3d(calc(-50% + var(--leave-start-x, 0px)), 0, 0) scale(var(--leave-start-scale, 1));
   }
   100% {
     opacity: 0;
-    transform: translate3d(calc(-50% - var(--room-dir) * 44px), -4px, 0) scale(0.968);
+    transform: translate3d(calc(-50% - var(--room-dir) * 52px), -4px, 0) scale(0.968);
   }
+}
+
+/* Live 1:1 drag follow & seamless spring-back on rooms and segmented panes */
+.room.is-drag-scrubbing,
+.game-panel.is-drag-scrubbing,
+.gift-pane.is-drag-scrubbing {
+  will-change: transform, opacity;
+  transition: none !important;
+}
+
+.room.is-drag-returning,
+.game-panel.is-drag-returning,
+.gift-pane.is-drag-returning {
+  will-change: transform, opacity;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease !important;
 }
 
 /* Silky GPU Liquid Glass Transitions for Segmented Slide-Bar Panels (Main & Hadiah) */
@@ -836,6 +851,13 @@ body.is-dim .room-glass-veil::before {
   backdrop-filter: blur(14px) saturate(190%) brightness(1.04);
   -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.04);
   isolation: isolate;
+  touch-action: pan-y;
+  transform: translate3d(var(--bar-rubber-x, 0px), 0, 0);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.seg-switch.is-bar-dragging {
+  transition: none;
 }
 
 .seg-btn {
@@ -857,6 +879,7 @@ body.is-dim .room-glass-veil::before {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: pan-y;
   transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s var(--ease-silk), text-shadow 0.32s ease;
 }
 
@@ -868,6 +891,15 @@ body.is-dim .room-glass-veil::before {
 .seg-btn.is-drag-hover {
   color: #ffffff;
   text-shadow: 0 1px 6px rgba(88, 16, 48, 0.28);
+}
+
+.seg-switch.is-bar-dragging .seg-btn.is-active:not(.is-drag-hover) {
+  color: #5b3146;
+  text-shadow: none;
+}
+
+.seg-switch.is-bar-dragging .seg-btn.is-drag-hover {
+  transform: scale(1.03);
 }
 
 .seg-switch:not(.has-liquid-lens) .seg-btn.is-active {
@@ -2012,6 +2044,7 @@ body.is-dim .room-glass-veil::before {
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
     0 8px 22px rgba(102, 34, 64, 0.1);
+  touch-action: pan-y;
 }
 
 .mode-pill {
@@ -2026,11 +2059,23 @@ body.is-dim .room-glass-veil::before {
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.32s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s var(--ease-silk), text-shadow 0.32s ease;
 }
 
-.mode-pill.is-active {
+.mode-pill.is-active,
+.mode-pill.is-drag-hover {
   color: #ffffff;
+}
+
+.studio-mode-bar.is-bar-dragging .mode-pill.is-active:not(.is-drag-hover) {
+  color: var(--ink-soft);
+}
+
+.studio-mode-bar.is-bar-dragging .mode-pill.is-drag-hover {
+  transform: scale(1.03);
 }
 
 .studio-mode-bar:not(.has-liquid-lens) .mode-pill.is-active {
@@ -2053,6 +2098,7 @@ body.is-dim .room-glass-veil::before {
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
     0 8px 22px rgba(102, 34, 64, 0.08);
+  touch-action: pan-y;
 }
 
 .cam-pill {
@@ -2067,7 +2113,10 @@ body.is-dim .room-glass-veil::before {
   font-size: 0.68rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s var(--ease-silk);
 }
 
 @media (hover: hover) {
@@ -2076,8 +2125,17 @@ body.is-dim .room-glass-veil::before {
   }
 }
 
-.cam-pill.is-active {
+.cam-pill.is-active,
+.cam-pill.is-drag-hover {
   color: var(--rose-deep);
+}
+
+.studio-cam-bar.is-bar-dragging .cam-pill.is-active:not(.is-drag-hover) {
+  color: var(--ink-soft);
+}
+
+.studio-cam-bar.is-bar-dragging .cam-pill.is-drag-hover {
+  transform: scale(1.04);
 }
 
 .studio-cam-bar:not(.has-liquid-lens) .cam-pill.is-active {
@@ -2600,6 +2658,7 @@ body.is-dim .room-glass-veil::before {
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 12px rgba(102, 34, 64, 0.06);
   gap: 0.14rem;
+  touch-action: pan-y;
 }
 
 .tray-filter-pill {
@@ -2614,12 +2673,24 @@ body.is-dim .room-glass-veil::before {
   font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.22s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s var(--ease-silk);
 }
 
 .tray-filter-pill.is-active,
-.tray-filter-pill.is-active:hover {
+.tray-filter-pill.is-active:hover,
+.tray-filter-pill.is-drag-hover {
   color: #ffffff;
+}
+
+.tray-filter-group.is-bar-dragging .tray-filter-pill.is-active:not(.is-drag-hover) {
+  color: var(--ink-soft);
+}
+
+.tray-filter-group.is-bar-dragging .tray-filter-pill.is-drag-hover {
+  transform: scale(1.03);
 }
 
 .tray-filter-group:not(.has-liquid-lens) .tray-filter-pill.is-active {
@@ -3931,7 +4002,8 @@ body.is-dim .room-glass-veil::before {
   position: fixed;
   left: 50%;
   bottom: max(0.85rem, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  transform: translate3d(calc(-50% + var(--bar-rubber-x, 0px)), 0, 0);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 32;
   display: inline-flex;
   align-items: center;
@@ -3956,8 +4028,12 @@ body.is-dim .room-glass-veil::before {
     0 22px 52px -8px rgba(102, 34, 64, 0.20),
     0 4px 14px rgba(102, 34, 64, 0.08),
     0 0 0 0.5px rgba(255, 255, 255, 0.58);
-  touch-action: pan-y;
+  touch-action: none;
   isolation: isolate;
+}
+
+.room-dock.is-bar-dragging {
+  transition: none;
 }
 
 .dock-tab {
@@ -3978,6 +4054,7 @@ body.is-dim .room-glass-veil::before {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: none;
   transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s var(--ease-silk), text-shadow 0.32s ease;
 }
 
@@ -3993,6 +4070,15 @@ body.is-dim .room-glass-veil::before {
 .dock-tab.is-drag-hover {
   color: #ffffff;
   text-shadow: 0 1px 6px rgba(88, 16, 48, 0.28);
+}
+
+.room-dock.is-bar-dragging .dock-tab.is-active:not(.is-drag-hover) {
+  color: var(--ink-soft);
+  text-shadow: none;
+}
+
+.room-dock.is-bar-dragging .dock-tab.is-drag-hover {
+  transform: scale(1.04);
 }
 
 .room-dock:not(.has-liquid-lens) .dock-tab.is-active {
@@ -5219,9 +5305,21 @@ body.is-dim .dock-tab.is-drag-hover,
 body.is-dim .seg-btn.is-active,
 body.is-dim .seg-btn.is-drag-hover,
 body.is-dim .mode-pill.is-active,
+body.is-dim .mode-pill.is-drag-hover,
 body.is-dim .cam-pill.is-active,
-body.is-dim .tray-filter-pill.is-active {
+body.is-dim .cam-pill.is-drag-hover,
+body.is-dim .tray-filter-pill.is-active,
+body.is-dim .tray-filter-pill.is-drag-hover {
   color: #ffffff;
+}
+
+body.is-dim .is-bar-dragging .dock-tab.is-active:not(.is-drag-hover),
+body.is-dim .is-bar-dragging .seg-btn.is-active:not(.is-drag-hover),
+body.is-dim .is-bar-dragging .mode-pill.is-active:not(.is-drag-hover),
+body.is-dim .is-bar-dragging .cam-pill.is-active:not(.is-drag-hover),
+body.is-dim .is-bar-dragging .tray-filter-pill.is-active:not(.is-drag-hover) {
+  color: #cbb0bd;
+  text-shadow: none;
 }
 
 body.is-dim .chat-top,

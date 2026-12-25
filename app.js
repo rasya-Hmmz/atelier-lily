@@ -1484,8 +1484,21 @@
     document.body.scrollTop = 0;
 
     if (!prefersReducedMotion && prevRoomEl && nextRoomEl && prevRoomEl !== nextRoomEl) {
+      const startX = prevRoomEl.dataset.dragShiftX || "0px";
+      const startScale = prevRoomEl.dataset.dragScale || "1";
+      const startOpacity = prevRoomEl.dataset.dragOpacity || "0.94";
+      delete prevRoomEl.dataset.dragShiftX;
+      delete prevRoomEl.dataset.dragScale;
+      delete prevRoomEl.dataset.dragOpacity;
+      prevRoomEl.classList.remove("is-drag-scrubbing", "is-drag-returning");
+      prevRoomEl.style.transform = "";
+      prevRoomEl.style.opacity = "";
+
       prevRoomEl.style.setProperty("--room-dir", String(dir));
       prevRoomEl.style.setProperty("--leave-top", `${Math.max(0, leaveTop - prevScroll)}px`);
+      prevRoomEl.style.setProperty("--leave-start-x", startX);
+      prevRoomEl.style.setProperty("--leave-start-scale", startScale);
+      prevRoomEl.style.setProperty("--leave-start-opacity", startOpacity);
       prevRoomEl.classList.add("is-leaving");
 
       nextRoomEl.style.setProperty("--room-dir", String(dir));
@@ -1496,6 +1509,9 @@
 
       roomLeaveTimer = window.setTimeout(() => {
         prevRoomEl.classList.remove("is-leaving");
+        prevRoomEl.style.removeProperty("--leave-start-x");
+        prevRoomEl.style.removeProperty("--leave-start-scale");
+        prevRoomEl.style.removeProperty("--leave-start-opacity");
         roomLeaveTimer = null;
       }, 360);
       roomEnterTimer = window.setTimeout(() => {
@@ -3124,9 +3140,9 @@
       const dt = Math.min(0.022, Math.max(0.004, (ts - lastTs) / 1000));
       lastTs = ts;
 
-      // Plush critically-soft spring (zeta ~0.88): zero jerky snap, velvety liquid glide
-      const k = isDragging ? 580 : 185;
-      const c = isDragging ? 36 : 24;
+      // Plush critically-soft spring: tightly glued while dragging, velvety liquid glide on release
+      const k = isDragging ? 720 : 185;
+      const c = isDragging ? 48 : 24;
 
       const ax = (tx - x) * k - vx * c;
       const ay = (ty - y) * k - vy * c;
@@ -3267,14 +3283,64 @@
       ro.observe(container);
     }
 
-    // Continuous 1:1 Finger-Following iOS 26 Liquid Glass Droplet Drag!
+    // Continuous 1:1 Finger-Following, Width-Morphing & Content-Linked iOS 26 Liquid Glass Drag!
     if (isDraggable) {
+      const getDragTarget = typeof opts.getDragTarget === "function" ? opts.getDragTarget : null;
+      const allowBarRubber = Boolean(opts.barRubber);
       let pointerDown = false;
       let dragPointerId = null;
       let startX = 0;
       let startY = 0;
+      let startActiveTab = null;
+      let startActiveCenter = 0;
+      let grabOffsetX = 0;
+      let dragRect = null;
+      let dragTabs = [];
       let hoveredTab = null;
+      let dragTargetEl = null;
+      let dragVelX = 0;
+      let lastMoveX = 0;
+      let lastMoveTs = 0;
       let suppressNextClick = false;
+      let returnClearTimer = null;
+
+      function smoothstep01(u) {
+        const t = Math.max(0, Math.min(1, u));
+        return t * t * (3 - 2 * t);
+      }
+
+      function clearDragContent(smoothBack) {
+        if (!dragTargetEl) return;
+        const el = dragTargetEl;
+        dragTargetEl = null;
+        if (returnClearTimer) {
+          window.clearTimeout(returnClearTimer);
+          returnClearTimer = null;
+        }
+        el.classList.remove("is-drag-scrubbing");
+        if (smoothBack) {
+          delete el.dataset.dragShiftX;
+          delete el.dataset.dragScale;
+          delete el.dataset.dragOpacity;
+          el.classList.add("is-drag-returning");
+          el.style.transform = "";
+          el.style.opacity = "";
+          returnClearTimer = window.setTimeout(() => {
+            el.classList.remove("is-drag-returning");
+            returnClearTimer = null;
+          }, 400);
+        } else {
+          // If target isn't handled by switchRoom handoff (e.g. segmented panel), clear inline immediately
+          if (!el.classList.contains("room")) {
+            delete el.dataset.dragShiftX;
+            delete el.dataset.dragScale;
+            delete el.dataset.dragOpacity;
+            el.classList.remove("is-drag-returning");
+            el.style.transform = "";
+            el.style.opacity = "";
+          }
+        }
+      }
 
       container.addEventListener(
         "click",
@@ -3294,7 +3360,23 @@
         dragPointerId = e.pointerId;
         startX = e.clientX;
         startY = e.clientY;
+        lastMoveX = e.clientX;
+        lastMoveTs = performance.now();
+        dragVelX = 0;
         hoveredTab = null;
+        dragRect = container.getBoundingClientRect();
+        dragTabs = [...container.querySelectorAll(itemSelector)];
+        startActiveTab = container.querySelector(`${itemSelector}.is-active`) || dragTabs[0] || null;
+        startActiveCenter = startActiveTab ? startActiveTab.offsetLeft + startActiveTab.offsetWidth * 0.5 : 0;
+
+        const downLocalX = e.clientX - dragRect.left;
+        const lensCenter = x + w * 0.5;
+        // If grabbing inside the active pill, preserve finger grip offset so there is ZERO initial jump!
+        if (downLocalX >= x - 6 && downLocalX <= x + w + 6) {
+          grabOffsetX = downLocalX - lensCenter;
+        } else {
+          grabOffsetX = 0;
+        }
       });
 
       window.addEventListener("pointermove", (e) => {
@@ -3303,9 +3385,24 @@
         const dy = e.clientY - startY;
 
         if (!isDragging) {
-          if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 0.85) return;
+          const isHorizontalIntent = isPersistentDock
+            ? Math.abs(dx) >= 4
+            : Math.abs(dx) >= 5 && Math.abs(dx) >= Math.abs(dy) * 0.72;
+          if (!isHorizontalIntent) return;
           isDragging = true;
+          container.classList.add("is-bar-dragging");
           lens.classList.add("is-dragging", "is-gliding");
+          if (startActiveTab) {
+            hoveredTab = startActiveTab;
+            hoveredTab.classList.add("is-drag-hover");
+          }
+          if (getDragTarget && !prefersReducedMotion) {
+            dragTargetEl = getDragTarget();
+            if (dragTargetEl) {
+              dragTargetEl.classList.remove("is-drag-returning");
+              dragTargetEl.classList.add("is-drag-scrubbing");
+            }
+          }
           try {
             container.setPointerCapture?.(e.pointerId);
           } catch {
@@ -3313,21 +3410,56 @@
           }
         }
 
-        const tabs = [...container.querySelectorAll(itemSelector)];
+        const tabs = dragTabs.length ? dragTabs : [...container.querySelectorAll(itemSelector)];
         if (!tabs.length) return;
-        const rect = container.getBoundingClientRect();
-        const localX = e.clientX - rect.left;
+        const rect = dragRect || container.getBoundingClientRect();
+        const now = performance.now();
+        const stepDt = Math.max(4, now - lastMoveTs);
+        const instVel = ((e.clientX - lastMoveX) / stepDt) * 1000;
+        dragVelX = dragVelX * 0.58 + instVel * 0.42;
+        lastMoveX = e.clientX;
+        lastMoveTs = now;
 
-        // Find nearest tab under finger for liquid width morphing & micro-haptic tick
+        // Smoothly center grip offset as finger travels so dragging across the bar feels centered & effortless
+        const decay = Math.max(0, 1 - Math.abs(dx) / 56);
+        const effLocalX = e.clientX - rect.left - grabOffsetX * decay;
+
+        // Continuously interpolate droplet width & height between adjacent tab centers (ZERO discrete width jumps!)
+        const centers = tabs.map((t) => t.offsetLeft + t.offsetWidth * 0.5);
+        let interpW = tabs[0].offsetWidth;
+        let interpH = tabs[0].offsetHeight;
+        let interpY = tabs[0].offsetTop;
+
+        if (effLocalX <= centers[0]) {
+          interpW = tabs[0].offsetWidth;
+          interpH = tabs[0].offsetHeight;
+          interpY = tabs[0].offsetTop;
+        } else if (effLocalX >= centers[centers.length - 1]) {
+          const lastT = tabs[tabs.length - 1];
+          interpW = lastT.offsetWidth;
+          interpH = lastT.offsetHeight;
+          interpY = lastT.offsetTop;
+        } else {
+          for (let i = 0; i < centers.length - 1; i++) {
+            if (effLocalX >= centers[i] && effLocalX <= centers[i + 1]) {
+              const span = Math.max(1, centers[i + 1] - centers[i]);
+              const u = smoothstep01((effLocalX - centers[i]) / span);
+              interpW = tabs[i].offsetWidth + (tabs[i + 1].offsetWidth - tabs[i].offsetWidth) * u;
+              interpH = tabs[i].offsetHeight + (tabs[i + 1].offsetHeight - tabs[i].offsetHeight) * u;
+              interpY = tabs[i].offsetTop + (tabs[i + 1].offsetTop - tabs[i].offsetTop) * u;
+              break;
+            }
+          }
+        }
+
+        // Find nearest tab under the droplet center for crisp unified highlight + micro-haptic tick
         let bestTab = tabs[0];
         let bestDist = Infinity;
         for (let i = 0; i < tabs.length; i++) {
-          const t = tabs[i];
-          const center = t.offsetLeft + t.offsetWidth * 0.5;
-          const d = Math.abs(localX - center);
+          const d = Math.abs(effLocalX - centers[i]);
           if (d < bestDist) {
             bestDist = d;
-            bestTab = t;
+            bestTab = tabs[i];
           }
         }
 
@@ -3341,22 +3473,49 @@
         const first = tabs[0];
         const last = tabs[tabs.length - 1];
         const minLeft = first.offsetLeft;
-        const maxLeft = last.offsetLeft + last.offsetWidth - bestTab.offsetWidth;
-        const rawLeft = localX - bestTab.offsetWidth * 0.5;
+        const maxLeft = last.offsetLeft + last.offsetWidth - interpW;
+        const rawLeft = effLocalX - interpW * 0.5;
 
-        // Elastic 22% rubber-band past bar edges like real iOS 26 Liquid Glass!
+        // Elastic 22% rubber-band past bar edges + subtle elastic bar flex like native iOS 26!
         let nextLeft = rawLeft;
-        if (rawLeft < minLeft) nextLeft = minLeft + (rawLeft - minLeft) * 0.22;
-        else if (rawLeft > maxLeft) nextLeft = maxLeft + (rawLeft - maxLeft) * 0.22;
+        let overscroll = 0;
+        if (rawLeft < minLeft) {
+          overscroll = rawLeft - minLeft;
+          nextLeft = minLeft + overscroll * 0.22;
+        } else if (rawLeft > maxLeft) {
+          overscroll = rawLeft - maxLeft;
+          nextLeft = maxLeft + overscroll * 0.22;
+        }
+        if (allowBarRubber) {
+          const rubberBar = Math.max(-5.5, Math.min(5.5, overscroll * 0.14));
+          container.style.setProperty("--bar-rubber-x", `${rubberBar.toFixed(2)}px`);
+        }
 
         tx = nextLeft;
-        ty = bestTab.offsetTop;
-        tw = bestTab.offsetWidth;
-        th = bestTab.offsetHeight;
+        ty = interpY;
+        tw = interpW;
+        th = interpH;
         lens.style.opacity = "1";
-        container.style.setProperty("--lg-x", `${Math.max(0, Math.min(rect.width, localX)).toFixed(1)}px`);
+        container.style.setProperty("--lg-x", `${Math.max(0, Math.min(rect.width, effLocalX)).toFixed(1)}px`);
         container.style.setProperty("--lg-y", `${(rect.height * 0.5).toFixed(1)}px`);
         container.style.setProperty("--lg-sheen", "1");
+
+        // Live unified content follow: active room/pane drifts gently in sync with the slide bar!
+        if (dragTargetEl && !prefersReducedMotion) {
+          const lensCenterNow = nextLeft + interpW * 0.5;
+          const deltaFromStart = lensCenterNow - startActiveCenter;
+          const barSpan = Math.max(80, rect.width * 0.72);
+          const norm = Math.max(-1, Math.min(1, deltaFromStart / barSpan));
+          const shiftX = -Math.sign(deltaFromStart) * Math.min(28, Math.abs(deltaFromStart) * 0.17);
+          const scaleVal = 1 - Math.min(0.014, Math.abs(norm) * 0.014);
+          const opacityVal = 1 - Math.min(0.14, Math.abs(norm) * 0.14);
+          dragTargetEl.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0) scale(${scaleVal.toFixed(4)})`;
+          dragTargetEl.style.opacity = opacityVal.toFixed(3);
+          dragTargetEl.dataset.dragShiftX = `${shiftX.toFixed(2)}px`;
+          dragTargetEl.dataset.dragScale = scaleVal.toFixed(4);
+          dragTargetEl.dataset.dragOpacity = opacityVal.toFixed(3);
+        }
+
         wakeSpring();
       });
 
@@ -3365,23 +3524,48 @@
         pointerDown = false;
         dragPointerId = null;
 
-        if (!isDragging) return;
+        if (!isDragging) {
+          dragRect = null;
+          dragTabs = [];
+          return;
+        }
         isDragging = false;
+        container.classList.remove("is-bar-dragging");
         lens.classList.remove("is-dragging");
         container.style.setProperty("--lg-sheen", "0");
+        if (allowBarRubber) {
+          container.style.setProperty("--bar-rubber-x", "0px");
+        }
 
-        const targetTab = hoveredTab;
+        let targetTab = hoveredTab;
+        // Quick short flick gesture: smoothly advance 1 tab in the flick direction!
+        if (targetTab && targetTab === startActiveTab && Math.abs(dragVelX) > 320 && dragTabs.length > 1) {
+          const curIdx = dragTabs.indexOf(startActiveTab);
+          if (curIdx >= 0) {
+            const flickIdx = Math.max(0, Math.min(dragTabs.length - 1, curIdx + (dragVelX > 0 ? 1 : -1)));
+            targetTab = dragTabs[flickIdx];
+          }
+        }
+
         if (hoveredTab) {
           hoveredTab.classList.remove("is-drag-hover");
           hoveredTab = null;
         }
 
+        // Preserve finger release momentum smoothly into the landing spring!
+        vx = Math.max(-720, Math.min(720, vx * 0.45 + dragVelX * 0.35));
+
         suppressNextClick = true;
         window.setTimeout(() => {
           suppressNextClick = false;
-        }, 60);
+        }, 70);
 
-        if (targetTab && !targetTab.classList.contains("is-active")) {
+        const willSwitch = Boolean(targetTab && !targetTab.classList.contains("is-active"));
+        clearDragContent(!willSwitch);
+        dragRect = null;
+        dragTabs = [];
+
+        if (willSwitch) {
           targetTab.click();
         } else {
           sync(false);
@@ -3390,6 +3574,9 @@
 
       window.addEventListener("pointerup", stopDrag);
       window.addEventListener("pointercancel", stopDrag);
+      window.addEventListener("blur", () => {
+        if (pointerDown) stopDrag(null);
+      });
     }
 
     const ctrl = {
@@ -3402,8 +3589,20 @@
     return ctrl;
   }
 
-  attachLiquidGlassBar(document.querySelector(".room-dock"), ".dock-tab", { draggable: true, persistent: true });
-  document.querySelectorAll(".seg-switch").forEach((el) => attachLiquidGlassBar(el, ".seg-btn", { draggable: true }));
+  attachLiquidGlassBar(document.querySelector(".room-dock"), ".dock-tab", {
+    draggable: true,
+    persistent: true,
+    barRubber: true,
+    getDragTarget: () => document.querySelector(".room.is-active")
+  });
+  document.querySelectorAll(".seg-switch").forEach((el) => {
+    const parentRoom = el.closest(".room");
+    attachLiquidGlassBar(el, ".seg-btn", {
+      draggable: true,
+      barRubber: true,
+      getDragTarget: () => parentRoom?.querySelector(".game-panel:not([hidden]), .gift-pane:not([hidden])") || null
+    });
+  });
   attachLiquidGlassBar(document.querySelector(".studio-mode-bar"), ".mode-pill", { draggable: true });
   attachLiquidGlassBar(document.querySelector(".studio-cam-bar"), ".cam-pill", { frosted: true, draggable: true });
   attachLiquidGlassBar(document.querySelector(".tray-filter-group"), ".tray-filter-pill", { draggable: true });
