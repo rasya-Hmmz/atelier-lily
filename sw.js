@@ -5,7 +5,7 @@
  * - Same-origin app shell (HTML, CSS, JS): Network-First with graceful offline cache fallback
  * - Cross-origin requests (Spotify, Google Fonts) & /api/*: Pass through untouched
  */
-const CACHE_NAME = "atelier-lily-pro-v97";
+const CACHE_NAME = "atelier-lily-pro-v98";
 const CORE_ASSETS = [
   "./",
   "./index.html",

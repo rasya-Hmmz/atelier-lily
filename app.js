@@ -1351,9 +1351,7 @@
       triggerGlassVeil(true, dir);
     }
 
-    window.requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent("atelier-liquid-sync"));
-    });
+    window.dispatchEvent(new CustomEvent("atelier-liquid-sync"));
   }
 
   const catchGame = window.LilyGames?.initCatchGame({
@@ -1939,7 +1937,7 @@
     }
     if (key === "wheel") window.requestAnimationFrame(drawSpinWheel);
     if (key === "coupons") window.requestAnimationFrame(initScratchFoilAll);
-    window.dispatchEvent(new CustomEvent("atelier-liquid-sync", { detail: { roomSwitch: true } }));
+    window.dispatchEvent(new CustomEvent("atelier-liquid-sync"));
   }
 
   giftTabs.forEach((btn) => {
@@ -3069,12 +3067,14 @@
     const isPersistentDock = Boolean(opts.persistent);
     const isDraggable = Boolean(opts.draggable);
 
-    // 60/120fps Damped Harmonic Spring state (zero CPU when settled!)
+    // 60/120fps Damped Harmonic Spring state (velvety iOS 26 Liquid Glass glide — zero snap!)
     let initialized = false;
     let wasHidden = true;
     let isDragging = false;
     let rafId = null;
     let lastTs = 0;
+    let lastContainerW = 0;
+    let lastContainerH = 0;
 
     let x = 0, y = 0, w = 0, h = 0;
     let vx = 0, vy = 0, vw = 0, vh = 0;
@@ -3087,7 +3087,9 @@
         baseH = Math.max(8, nextH);
         lens.style.width = `${baseW.toFixed(2)}px`;
         lens.style.height = `${baseH.toFixed(2)}px`;
+        return true;
       }
+      return false;
     }
 
     // 100% pure GPU transform per frame (ZERO width/height layout reflows during spring!)
@@ -3099,7 +3101,7 @@
       const drawX = x + (w - safeW) * 0.5;
       const drawY = y + (h - safeH) * 0.5;
       lens.style.transform =
-        Math.abs(morphX - 1) < 0.001 && Math.abs(morphY - 1) < 0.001
+        Math.abs(morphX - 1) < 0.0008 && Math.abs(morphY - 1) < 0.0008
           ? `translate3d(${drawX.toFixed(2)}px, ${drawY.toFixed(2)}px, 0)`
           : `translate3d(${drawX.toFixed(2)}px, ${drawY.toFixed(2)}px, 0) scale(${morphX.toFixed(4)}, ${morphY.toFixed(4)})`;
     }
@@ -3117,12 +3119,14 @@
     }
 
     function stepSpring(ts) {
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min(0.032, Math.max(0.004, (ts - lastTs) / 1000));
+      if (!lastTs) lastTs = ts - 16;
+      // Tight dt cap (<= 22ms) ensures gentle start even when a heavy room mounts on the tap frame!
+      const dt = Math.min(0.022, Math.max(0.004, (ts - lastTs) / 1000));
       lastTs = ts;
 
-      const k = isDragging ? 640 : 250;
-      const c = isDragging ? 34 : 21;
+      // Plush critically-soft spring (zeta ~0.88): zero jerky snap, velvety liquid glide
+      const k = isDragging ? 580 : 185;
+      const c = isDragging ? 36 : 24;
 
       const ax = (tx - x) * k - vx * c;
       const ay = (ty - y) * k - vy * c;
@@ -3144,23 +3148,23 @@
       let sy = 1;
       if (!prefersReducedMotion) {
         if (isDragging) {
-          const dynStretch = 1 + Math.min(0.14, speedX * 0.00018);
-          sx = 1.07 * dynStretch;
-          sy = 1.07 / Math.sqrt(1 + Math.min(0.10, speedX * 0.00014));
+          const dynStretch = 1 + Math.min(0.12, speedX * 0.00016);
+          sx = 1.06 * dynStretch;
+          sy = 1.06 / Math.sqrt(1 + Math.min(0.09, speedX * 0.00012));
         } else {
-          sx = 1 + Math.min(0.18, speedX * 0.00024);
+          sx = 1 + Math.min(0.14, speedX * 0.00020);
           sy = 1 / Math.sqrt(sx);
         }
       }
 
       const settled =
         !isDragging &&
-        Math.abs(tx - x) < 0.15 &&
-        Math.abs(ty - y) < 0.15 &&
-        Math.abs(tw - w) < 0.15 &&
-        Math.abs(th - h) < 0.15 &&
-        speedX < 1.2 &&
-        Math.abs(vw) < 1.2;
+        Math.abs(tx - x) < 0.14 &&
+        Math.abs(ty - y) < 0.14 &&
+        Math.abs(tw - w) < 0.14 &&
+        Math.abs(th - h) < 0.14 &&
+        speedX < 1.0 &&
+        Math.abs(vw) < 1.0;
 
       if (settled) {
         snapToTarget();
@@ -3177,7 +3181,7 @@
         return;
       }
       if (rafId === null) {
-        lastTs = 0;
+        lastTs = performance.now();
         rafId = window.requestAnimationFrame(stepSpring);
       }
     }
@@ -3185,18 +3189,26 @@
     function sync(instant = false) {
       if (isDragging) return;
       const active = container.querySelector(`${itemSelector}.is-active`);
-      if (!active || container.offsetWidth < 10 || active.offsetWidth < 4 || active.offsetHeight < 4) {
+      const cw = container.offsetWidth;
+      const ch = container.offsetHeight;
+      if (!active || cw < 10 || active.offsetWidth < 4 || active.offsetHeight < 4) {
         lens.style.opacity = "0";
         wasHidden = true;
         return;
       }
 
-      tx = active.offsetLeft;
-      ty = active.offsetTop;
-      tw = active.offsetWidth;
-      th = active.offsetHeight;
+      lastContainerW = cw;
+      lastContainerH = ch;
+      const nextTx = active.offsetLeft;
+      const nextTy = active.offsetTop;
+      const nextTw = active.offsetWidth;
+      const nextTh = active.offsetHeight;
 
       const shouldSnap = instant || wasHidden || !initialized || prefersReducedMotion;
+      tx = nextTx;
+      ty = nextTy;
+      tw = nextTw;
+      th = nextTh;
       initialized = true;
       wasHidden = false;
       lens.style.opacity = "1";
@@ -3204,10 +3216,15 @@
       if (shouldSnap) {
         snapToTarget();
       } else {
-        ensureBaseSize(tw, th);
-        const dist = Math.hypot(tx - x, ty - y);
-        if (dist > 1) lens.classList.add("is-gliding");
-        wakeSpring();
+        // Update base size AND immediately compensate transform so width NEVER pops for 1 frame!
+        if (ensureBaseSize(tw, th)) {
+          applyLens(1, 1);
+        }
+        const dist = Math.hypot(tx - x, ty - y) + Math.abs(tw - w) + Math.abs(th - h);
+        if (dist > 0.35) {
+          if (dist > 1) lens.classList.add("is-gliding");
+          wakeSpring();
+        }
       }
     }
 
@@ -3234,7 +3251,19 @@
       window.requestAnimationFrame(() => sync(false));
     });
     if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(() => sync(true));
+      const ro = new ResizeObserver(() => {
+        const cw = container.offsetWidth;
+        const ch = container.offsetHeight;
+        if (cw < 10) {
+          lens.style.opacity = "0";
+          wasHidden = true;
+          return;
+        }
+        // Only hard-snap if bar just became visible or its real size changed — NEVER cut off an active glide!
+        if (wasHidden || Math.abs(cw - lastContainerW) > 1.5 || Math.abs(ch - lastContainerH) > 1.5) {
+          sync(true);
+        }
+      });
       ro.observe(container);
     }
 
@@ -3363,7 +3392,11 @@
       window.addEventListener("pointercancel", stopDrag);
     }
 
-    const ctrl = { sync, isPersistentDock };
+    const ctrl = {
+      sync,
+      isPersistentDock,
+      isActiveGlide: () => rafId !== null || isDragging
+    };
     liquidBarControllers.push(ctrl);
     window.requestAnimationFrame(() => sync(true));
     return ctrl;
@@ -3375,15 +3408,16 @@
   attachLiquidGlassBar(document.querySelector(".studio-cam-bar"), ".cam-pill", { frosted: true, draggable: true });
   attachLiquidGlassBar(document.querySelector(".tray-filter-group"), ".tray-filter-pill", { draggable: true });
 
-  let settleLiquidTimer = null;
   function syncAllLiquidBars(instant = false, roomSwitch = false) {
-    window.requestAnimationFrame(() => {
-      liquidBarControllers.forEach((c) => c.sync(roomSwitch ? !c.isPersistentDock : instant));
+    // Run immediately so the spring starts on frame 0 without waiting — NEVER snap mid-flight!
+    liquidBarControllers.forEach((c) => {
+      if (instant) {
+        c.sync(true);
+      } else {
+        // Hidden bars inside a newly shown room auto-snap via `wasHidden`; visible bars ALWAYS glide smoothly!
+        c.sync(false);
+      }
     });
-    if (settleLiquidTimer) window.clearTimeout(settleLiquidTimer);
-    settleLiquidTimer = window.setTimeout(() => {
-      liquidBarControllers.forEach((c) => c.sync(true));
-    }, 80);
   }
 
   // Re-sync whenever rooms, tabs, fonts, or viewport change!
@@ -3393,7 +3427,11 @@
   });
   window.addEventListener("resize", () => syncAllLiquidBars(true), { passive: true });
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => syncAllLiquidBars(true));
+    document.fonts.ready.then(() => {
+      liquidBarControllers.forEach((c) => {
+        if (!c.isActiveGlide()) c.sync(true);
+      });
+    });
   }
 
   // Sync Liquid Glass Range Sliders' translucent rose fill track (`--range-pct`)

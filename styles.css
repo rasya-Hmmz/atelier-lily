@@ -857,7 +857,7 @@ body.is-dim .room-glass-veil::before {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
-  transition: color 0.22s ease, transform 0.2s var(--ease-silk), text-shadow 0.22s ease;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s var(--ease-silk), text-shadow 0.32s ease;
 }
 
 .seg-btn:hover {
@@ -2026,7 +2026,7 @@ body.is-dim .room-glass-veil::before {
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.24s ease;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.32s ease;
 }
 
 .mode-pill.is-active {
@@ -2067,7 +2067,7 @@ body.is-dim .room-glass-veil::before {
   font-size: 0.68rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.22s ease;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (hover: hover) {
@@ -3978,7 +3978,7 @@ body.is-dim .room-glass-veil::before {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
-  transition: color 0.22s ease, transform 0.2s var(--ease-silk), text-shadow 0.22s ease;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s var(--ease-silk), text-shadow 0.32s ease;
 }
 
 .dock-tab:hover {
@@ -3986,7 +3986,7 @@ body.is-dim .room-glass-veil::before {
 }
 
 .dock-tab:active {
-  transform: scale(0.95);
+  transform: scale(0.98);
 }
 
 .dock-tab.is-active,
