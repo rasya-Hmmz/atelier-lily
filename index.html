@@ -35,7 +35,7 @@
     rel="stylesheet"
   />
   <link rel="preload" as="image" href="assets/hero-lily-4k.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=93" />
+  <link rel="stylesheet" href="styles.css?v=97" />
   <script type="importmap">
     {
       "imports": {
@@ -272,7 +272,6 @@
               <div class="hud-hearts" id="catch-hearts" aria-label="Nyawa tersisa"></div>
               <span class="hud-pill hud-timer">Waktu <strong id="catch-time">60d</strong></span>
               <span class="hud-pill hud-combo" id="catch-combo-pill">Combo <strong id="catch-combo">x1</strong></span>
-              <span class="hud-pill hud-shield" id="catch-shield-pill" hidden>Perisai Aktif</span>
             </div>
             <div class="hud-right">
               <span class="hud-pill">Skor <strong id="catch-score">0</strong></span>
@@ -283,6 +282,7 @@
 
           <div class="catch-canvas-wrap" id="catch-stage-wrap">
             <canvas id="catch-canvas" class="catch-canvas" aria-label="Permainan tangkap bunga Stargazer lily, coklat hangat, dan bantal hangat"></canvas>
+            <span class="hud-pill hud-shield" id="catch-shield-pill" aria-hidden="true">Perisai Bantal Aktif</span>
 
             <!-- Start / Result Arcade Overlay -->
             <div class="game-overlay" id="catch-overlay">
@@ -966,11 +966,11 @@
   <!-- Floating Production Toast Notification -->
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="store.js?v=93"></script>
-  <script src="config.js?v=93"></script>
-  <script src="games.js?v=93"></script>
-  <script src="puzzle.js?v=93"></script>
-  <script type="module" src="bouquet-3d.js?v=93"></script>
-  <script src="app.js?v=93"></script>
+  <script src="store.js?v=97"></script>
+  <script src="config.js?v=97"></script>
+  <script src="games.js?v=97"></script>
+  <script src="puzzle.js?v=97"></script>
+  <script type="module" src="bouquet-3d.js?v=97"></script>
+  <script src="app.js?v=97"></script>
 </body>
 </html>

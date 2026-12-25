@@ -284,18 +284,26 @@ function initBouquetStudio3D(hooks) {
   const loaderText = document.getElementById("bouquet-loader-text");
   const loaderBar = document.getElementById("bouquet-loader-bar");
 
+  const isCompactDevice = window.innerWidth <= 768;
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     alpha: true,
+    powerPreference: "high-performance",
     preserveDrawingBuffer: true
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.25 : 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
+  function markShadowsDirty() {
+    renderer.shadowMap.needsUpdate = true;
+  }
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -335,7 +343,8 @@ function initBouquetStudio3D(hooks) {
   const keyLight = new THREE.DirectionalLight(0xfff5ea, 1.95);
   keyLight.position.set(3.2, 4.8, 4.6);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  const shadowDim = isCompactDevice ? 512 : 1024;
+  keyLight.shadow.mapSize.set(shadowDim, shadowDim);
   keyLight.shadow.bias = -0.0003;
   keyLight.shadow.normalBias = 0.015;
   scene.add(keyLight);
@@ -497,6 +506,7 @@ function initBouquetStudio3D(hooks) {
     });
     updateSelectionRing();
     updateCount();
+    markShadowsDirty();
   }
 
   function updateSelectionRing() {
@@ -575,6 +585,7 @@ function initBouquetStudio3D(hooks) {
     selectedId = entry.id;
     updateSelectionRing();
     updateCount();
+    markShadowsDirty();
     persistBouquetDraft();
     hooks.onTone?.(null, 0.8, 0.03);
   }
@@ -587,8 +598,9 @@ function initBouquetStudio3D(hooks) {
   }
 
   function setCameraPreset(view) {
-    const isPort = camera.aspect < 0.85;
-    const d = isPort ? 8.35 : 7.65;
+    const stageW = stageWrap ? stageWrap.clientWidth : 600;
+    const isCompact = stageW < 460 || camera.aspect < 0.96;
+    const d = isCompact ? 8.95 : 7.65;
     autoSpin = view === "auto";
     if (!autoSpin) bouquetRoot.rotation.y = normalizeAngle(bouquetRoot.rotation.y);
     camBtns.forEach((b) => b.classList.toggle("is-active", b.getAttribute("data-cam-view") === view));
@@ -732,6 +744,7 @@ function initBouquetStudio3D(hooks) {
     draggingEntry = null;
     canvas.classList.remove("is-dragging");
     persistBouquetDraft();
+    markShadowsDirty();
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
@@ -783,6 +796,7 @@ function initBouquetStudio3D(hooks) {
       sel.scale = activeScale;
       sel.obj.scale.setScalar(activeScale);
       updateSelectionRing();
+      markShadowsDirty();
     }
   });
 
@@ -794,6 +808,7 @@ function initBouquetStudio3D(hooks) {
     sel.rotZ += delta;
     sel.obj.rotation.z = sel.rotZ;
     updateSelectionRing();
+    markShadowsDirty();
   }
   rotLeftBtn.addEventListener("click", () => rotateSelected(0.24));
   rotRightBtn.addEventListener("click", () => rotateSelected(-0.24));
@@ -811,6 +826,7 @@ function initBouquetStudio3D(hooks) {
     selectedId = items.length ? items[items.length - 1].id : null;
     updateSelectionRing();
     updateCount();
+    markShadowsDirty();
     persistBouquetDraft();
     hooks.onTone?.(392, 0.45, 0.022);
     statusEl.textContent = "Satu tangkai dihapus (klik Balikin kalau berubah pikiran ya, sayang).";
@@ -1044,11 +1060,20 @@ function initBouquetStudio3D(hooks) {
   }
 
   let lastAspectWasPortrait = null;
+  let isStageInView = true;
   let rafId = null;
+  let spinShadowTick = 0;
   const clock = new THREE.Clock();
 
+  // Reusable scratch math objects (ZERO per-frame GC allocations inside animate!)
+  const _camOffCur = new THREE.Vector3();
+  const _camOffDst = new THREE.Vector3();
+  const _camSphCur = new THREE.Spherical();
+  const _camSphDst = new THREE.Spherical();
+  const _camVecTmp = new THREE.Vector3();
+
   function startLoop() {
-    if (!activeVisible || document.hidden || rafId !== null) return;
+    if (!activeVisible || !isStageInView || document.hidden || rafId !== null) return;
     clock.getDelta();
     rafId = window.requestAnimationFrame(animate);
   }
@@ -1058,6 +1083,18 @@ function initBouquetStudio3D(hooks) {
       window.cancelAnimationFrame(rafId);
       rafId = null;
     }
+  }
+
+  if (typeof IntersectionObserver !== "undefined" && stageWrap) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        isStageInView = Boolean(entries[0]?.isIntersecting);
+        if (isStageInView && activeVisible) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0.02 }
+    );
+    io.observe(stageWrap);
   }
 
   let resizeRetryScheduled = false;
@@ -1079,11 +1116,11 @@ function initBouquetStudio3D(hooks) {
     activeVisible = true;
     camera.aspect = rect.width / rect.height;
     camera.updateProjectionMatrix();
-    const isPortrait = camera.aspect < 0.92;
-    if (lastAspectWasPortrait !== isPortrait) {
-      lastAspectWasPortrait = isPortrait;
-      controls.target.set(0.0, isPortrait ? 0.18 : 0.02, 0.0);
-      camera.position.set(isPortrait ? 0.0 : 0.48, isPortrait ? 0.58 : 0.42, isPortrait ? 8.35 : 7.65);
+    const isCompact = rect.width < 460 || camera.aspect < 0.96;
+    if (lastAspectWasPortrait !== isCompact) {
+      lastAspectWasPortrait = isCompact;
+      controls.target.set(0.0, isCompact ? 0.06 : 0.02, 0.0);
+      camera.position.set(isCompact ? 0.36 : 0.48, isCompact ? 0.48 : 0.42, isCompact ? 8.95 : 7.65);
     }
     renderer.setSize(rect.width, rect.height, false);
     controls.update();
@@ -1102,7 +1139,7 @@ function initBouquetStudio3D(hooks) {
   }
 
   function animate() {
-    if (!activeVisible || document.hidden) {
+    if (!activeVisible || !isStageInView || document.hidden) {
       rafId = null;
       return;
     }
@@ -1111,18 +1148,23 @@ function initBouquetStudio3D(hooks) {
     const t = clock.elapsedTime;
 
     if (camGoal) {
-      // Smooth spherical orbital transition around bouquet target (never cuts through center on 180° Belakang spin!)
+      // Smooth spherical orbital transition around bouquet target (zero GC allocations!)
       const alpha = Math.min(1, dt * 7.2);
-      const curOff = camera.position.clone().sub(controls.target);
-      const dstOff = camGoal.clone().sub(controls.target);
-      const curSph = new THREE.Spherical().setFromVector3(curOff);
-      const dstSph = new THREE.Spherical().setFromVector3(dstOff);
-      const dTheta = normalizeAngle(dstSph.theta - curSph.theta);
-      curSph.theta += dTheta * alpha;
-      curSph.phi += (dstSph.phi - curSph.phi) * alpha;
-      curSph.radius += (dstSph.radius - curSph.radius) * alpha;
-      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(curSph));
-      if (Math.abs(dTheta) < 0.008 && Math.abs(dstSph.phi - curSph.phi) < 0.008 && Math.abs(dstSph.radius - curSph.radius) < 0.02) {
+      _camOffCur.copy(camera.position).sub(controls.target);
+      _camOffDst.copy(camGoal).sub(controls.target);
+      _camSphCur.setFromVector3(_camOffCur);
+      _camSphDst.setFromVector3(_camOffDst);
+      const dTheta = normalizeAngle(_camSphDst.theta - _camSphCur.theta);
+      _camSphCur.theta += dTheta * alpha;
+      _camSphCur.phi += (_camSphDst.phi - _camSphCur.phi) * alpha;
+      _camSphCur.radius += (_camSphDst.radius - _camSphCur.radius) * alpha;
+      _camVecTmp.setFromSpherical(_camSphCur);
+      camera.position.copy(controls.target).add(_camVecTmp);
+      if (
+        Math.abs(dTheta) < 0.008 &&
+        Math.abs(_camSphDst.phi - _camSphCur.phi) < 0.008 &&
+        Math.abs(_camSphDst.radius - _camSphCur.radius) < 0.02
+      ) {
         camera.position.copy(camGoal);
         camGoal = null;
       }
@@ -1131,6 +1173,8 @@ function initBouquetStudio3D(hooks) {
     if (studioMode === "orbit") {
       if (autoSpin) {
         bouquetRoot.rotation.y = normalizeAngle(bouquetRoot.rotation.y + dt * 0.55);
+        spinShadowTick = (spinShadowTick + 1) % 6;
+        if (spinShadowTick === 0) markShadowsDirty();
       } else {
         const targetRot = Math.sin(t * 0.5) * 0.06;
         const diff = normalizeAngle(targetRot - bouquetRoot.rotation.y);
@@ -1147,13 +1191,16 @@ function initBouquetStudio3D(hooks) {
 
     dustPoints.rotation.y = t * 0.06;
 
+    let anyPopped = false;
     items.forEach((it) => {
       if (it.popT < 1 && it.obj) {
         it.popT = Math.min(1, it.popT + dt * 3.8);
         const s = it.popT < 0.75 ? (it.popT / 0.75) * 1.07 : 1.07 - ((it.popT - 0.75) / 0.25) * 0.07;
         it.obj.scale.setScalar(it.scale * s);
+        if (it.popT >= 1) anyPopped = true;
       }
     });
+    if (anyPopped) markShadowsDirty();
 
     controls.update();
     renderer.render(scene, camera);

@@ -437,10 +437,17 @@
   const petals = [];
   const tapBlooms = [];
 
+  let lastFxW = 0;
+  let lastFxH = 0;
   function resizeFx() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    fxCanvas.width = Math.floor(window.innerWidth * dpr);
-    fxCanvas.height = Math.floor(window.innerHeight * dpr);
+    const nw = window.innerWidth;
+    const nh = window.innerHeight;
+    if (lastFxW === nw && Math.abs(nh - lastFxH) < 36) return;
+    lastFxW = nw;
+    lastFxH = nh;
+    const dpr = Math.min(window.devicePixelRatio || 1, nw <= 768 ? 1 : 1.25);
+    fxCanvas.width = Math.floor(nw * dpr);
+    fxCanvas.height = Math.floor(nh * dpr);
     fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resizeFx();
@@ -448,61 +455,47 @@
 
   function spawnPetals(count = 14, x = null, y = null) {
     if (prefersReducedMotion) return;
-    for (let i = 0; i < count; i++) {
+    const cap = window.innerWidth <= 768 ? Math.min(count, 10) : count;
+    for (let i = 0; i < cap; i++) {
       const burst = x !== null;
       petals.push({
         x: burst ? x + (Math.random() - 0.5) * 32 : Math.random() * window.innerWidth,
         y: burst ? y + (Math.random() - 0.5) * 24 : -24 - Math.random() * 120,
-        vx: burst ? (Math.random() - 0.5) * 5.0 : (Math.random() - 0.35) * 0.45,
-        vy: burst ? -(2.1 + Math.random() * 3.2) : 0.4 + Math.random() * 0.6,
-        size: 6.5 + Math.random() * 8.5,
+        vx: burst ? (Math.random() - 0.5) * 4.6 : (Math.random() - 0.35) * 0.45,
+        vy: burst ? -(2.1 + Math.random() * 3.0) : 0.4 + Math.random() * 0.6,
+        size: 6.5 + Math.random() * 8.0,
         rot: Math.random() * Math.PI * 2,
         vRot: (Math.random() - 0.5) * 0.045,
         phase: Math.random() * Math.PI * 2,
-        opacity: burst ? 0.88 : 0.25 + Math.random() * 0.16,
-        burst,
+        opacity: burst ? 0.88 : 0.42,
+        burst: true,
         life: 0,
-        maxLife: burst ? 115 + Math.random() * 45 : 99999
+        maxLife: 88 + Math.random() * 36
       });
     }
+    startFxLoop();
   }
 
   function spawnTapBloom(x, y) {
     if (prefersReducedMotion) return;
-    tapBlooms.push({ x, y, age: 0, maxAge: 44, rot: Math.random() * Math.PI });
+    tapBlooms.push({ x, y, age: 0, maxAge: 42, rot: Math.random() * Math.PI });
+    startFxLoop();
   }
 
-  if (!prefersReducedMotion) {
-    for (let i = 0; i < 11; i++) {
-      petals.push({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        vx: (Math.random() - 0.35) * 0.42,
-        vy: 0.36 + Math.random() * 0.5,
-        size: 6.5 + Math.random() * 7.5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.028,
-        phase: Math.random() * Math.PI * 2,
-        opacity: 0.24 + Math.random() * 0.15,
-        burst: false,
-        life: 0,
-        maxLife: 99999
-      });
-    }
-  }
-
+  // Event-driven FX loop: 0% idle GPU when no tap blooms or petal bursts are active!
+  // Prevents full-screen canvas repaints from invalidating backdrop-filter glass bars 60x/sec!
   let fxRafId = null;
   let lastFxTs = 0;
 
   function animateFx(ts) {
-    if (document.hidden) {
+    if (document.hidden || (petals.length === 0 && tapBlooms.length === 0)) {
+      fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       fxRafId = null;
       lastFxTs = 0;
       return;
     }
     fxRafId = window.requestAnimationFrame(animateFx);
     if (!lastFxTs) lastFxTs = ts;
-    // Delta-time normalized to 60fps so 60Hz, 90Hz, 120Hz & 144Hz screens all glide at identical silky pace!
     const step = Math.min(2.2, Math.max(0.25, (ts - lastFxTs) / 16.6667));
     lastFxTs = ts;
     fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -512,23 +505,14 @@
       p.life += step;
       p.phase += 0.028 * step;
       p.rot += p.vRot * step;
-      if (p.burst) {
-        p.vy += 0.068 * step;
-        p.vx *= Math.pow(0.98, step);
-        p.x += p.vx * step;
-        p.y += p.vy * step;
-        if (p.life > p.maxLife * 0.65) p.opacity -= 0.025 * step;
-        if (p.life >= p.maxLife || p.opacity <= 0) {
-          petals.splice(i, 1);
-          continue;
-        }
-      } else {
-        p.x += (p.vx + Math.sin(p.phase) * 0.42) * step;
-        p.y += p.vy * step;
-        if (p.y > window.innerHeight + 30) {
-          p.y = -25;
-          p.x = Math.random() * window.innerWidth;
-        }
+      p.vy += 0.068 * step;
+      p.vx *= Math.pow(0.98, step);
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      if (p.life > p.maxLife * 0.6) p.opacity -= 0.03 * step;
+      if (p.life >= p.maxLife || p.opacity <= 0) {
+        petals.splice(i, 1);
+        continue;
       }
 
       fxCtx.save();
@@ -536,11 +520,7 @@
       fxCtx.rotate(p.rot);
       fxCtx.globalAlpha = Math.max(0, p.opacity);
       const s = p.size;
-      const g = fxCtx.createLinearGradient(0, -s, 0, s);
-      g.addColorStop(0, "#fffafc");
-      g.addColorStop(0.55, "#f3a8c4");
-      g.addColorStop(1, "#c44577");
-      fxCtx.fillStyle = g;
+      fxCtx.fillStyle = "#e889b0";
       fxCtx.beginPath();
       fxCtx.moveTo(0, -s);
       fxCtx.bezierCurveTo(s * 0.85, -s * 0.45, s * 0.72, s * 0.65, 0, s);
@@ -567,11 +547,11 @@
 
   function startFxLoop() {
     if (prefersReducedMotion || document.hidden || fxRafId !== null) return;
+    if (petals.length === 0 && tapBlooms.length === 0) return;
     lastFxTs = 0;
     fxRafId = window.requestAnimationFrame(animateFx);
   }
 
-  startFxLoop();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) startFxLoop();
   });
@@ -1658,12 +1638,17 @@
   homeLilyCard.addEventListener("click", (e) => triggerQuickHug(e.clientX, e.clientY));
 
   if (!prefersReducedMotion) {
-    homeLilyCard.addEventListener("pointermove", (e) => {
-      const rect = homeLilyCard.getBoundingClientRect();
-      const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -6;
-      const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 6;
-      homeLilyCard.style.transform = `perspective(900px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
-    });
+    homeLilyCard.addEventListener(
+      "pointermove",
+      (e) => {
+        if (e.pointerType !== "mouse") return;
+        const rect = homeLilyCard.getBoundingClientRect();
+        const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -6;
+        const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 6;
+        homeLilyCard.style.transform = `perspective(900px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+      },
+      { passive: true }
+    );
     homeLilyCard.addEventListener("pointerleave", () => {
       homeLilyCard.style.transform = "";
     });
@@ -1991,104 +1976,126 @@
     claimPrizeBtn.hidden = false;
   }
 
-  function drawSpinWheel() {
-    const isDim = document.body.classList.contains("is-dim");
-    const wheelPalette = isDim ? WHEEL_COLORS_DIM : WHEEL_COLORS_LIGHT;
-    const prizes = config.wheelPrizes || [];
-    const n = Math.max(1, prizes.length);
-    const size = 360;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const wheelCacheCanvas = document.createElement("canvas");
+  const wheelCacheCtx = wheelCacheCanvas.getContext("2d");
+  let wheelCacheKey = "";
+
+  function rebuildSpinWheelCache(size, dpr, isDim, prizes) {
     const targetPx = Math.round(size * dpr);
-    if (wheelCanvas.width !== targetPx || wheelCanvas.height !== targetPx) {
-      wheelCanvas.width = targetPx;
-      wheelCanvas.height = targetPx;
-    }
-    wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    wheelCacheCanvas.width = targetPx;
+    wheelCacheCanvas.height = targetPx;
+    wheelCacheCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    wheelCacheCtx.clearRect(0, 0, size, size);
+
+    const wheelPalette = isDim ? WHEEL_COLORS_DIM : WHEEL_COLORS_LIGHT;
+    const n = Math.max(1, prizes.length);
     const cx = size / 2;
     const cy = size / 2;
     const outerR = size / 2 - 4;
     const r = outerR - 12;
     const arc = (Math.PI * 2) / n;
 
-    wCtx.clearRect(0, 0, size, size);
-
     // Outer champagne-gold double rim
-    const rimGrad = wCtx.createLinearGradient(0, 0, size, size);
+    const rimGrad = wheelCacheCtx.createLinearGradient(0, 0, size, size);
     rimGrad.addColorStop(0, isDim ? "#b68860" : "#e9cfb0");
     rimGrad.addColorStop(0.5, isDim ? "#e3bc94" : "#c6976c");
     rimGrad.addColorStop(1, isDim ? "#a57953" : "#e9cfb0");
-    wCtx.fillStyle = rimGrad;
-    wCtx.beginPath();
-    wCtx.arc(cx, cy, outerR, 0, Math.PI * 2);
-    wCtx.fill();
+    wheelCacheCtx.fillStyle = rimGrad;
+    wheelCacheCtx.beginPath();
+    wheelCacheCtx.arc(cx, cy, outerR, 0, Math.PI * 2);
+    wheelCacheCtx.fill();
 
-    wCtx.fillStyle = isDim ? "#22151e" : "#fffdfe";
-    wCtx.beginPath();
-    wCtx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-    wCtx.fill();
+    wheelCacheCtx.fillStyle = isDim ? "#22151e" : "#fffdfe";
+    wheelCacheCtx.beginPath();
+    wheelCacheCtx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+    wheelCacheCtx.fill();
 
     // Slices
     prizes.forEach((p, i) => {
-      const start = wheelAngle + i * arc;
+      const start = i * arc;
       const end = start + arc;
 
-      wCtx.beginPath();
-      wCtx.moveTo(cx, cy);
-      wCtx.arc(cx, cy, r, start, end);
-      wCtx.closePath();
-      wCtx.fillStyle = wheelPalette[i % wheelPalette.length];
-      wCtx.fill();
-      wCtx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.34)" : "rgba(198, 151, 108, 0.4)";
-      wCtx.lineWidth = 1.6;
-      wCtx.stroke();
+      wheelCacheCtx.beginPath();
+      wheelCacheCtx.moveTo(cx, cy);
+      wheelCacheCtx.arc(cx, cy, r, start, end);
+      wheelCacheCtx.closePath();
+      wheelCacheCtx.fillStyle = wheelPalette[i % wheelPalette.length];
+      wheelCacheCtx.fill();
+      wheelCacheCtx.strokeStyle = isDim ? "rgba(217, 174, 132, 0.34)" : "rgba(198, 151, 108, 0.4)";
+      wheelCacheCtx.lineWidth = 1.6;
+      wheelCacheCtx.stroke();
 
-      wCtx.save();
-      wCtx.translate(cx, cy);
-      wCtx.rotate(start + arc / 2);
-      wCtx.fillStyle = isDim ? "#f7e9ef" : "#3a1b2b";
-      wCtx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-      wCtx.textAlign = "right";
-      wCtx.textBaseline = "middle";
+      wheelCacheCtx.save();
+      wheelCacheCtx.translate(cx, cy);
+      wheelCacheCtx.rotate(start + arc / 2);
+      wheelCacheCtx.fillStyle = isDim ? "#f7e9ef" : "#3a1b2b";
+      wheelCacheCtx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+      wheelCacheCtx.textAlign = "right";
+      wheelCacheCtx.textBaseline = "middle";
       const words = p.label.split(" ");
       if (p.label.length > 14 && words.length >= 2) {
         const mid = Math.ceil(words.length / 2);
         const l1 = words.slice(0, mid).join(" ");
         const l2 = words.slice(mid).join(" ");
-        wCtx.fillText(l1, r - 16, -7);
-        wCtx.fillText(l2, r - 16, 7);
+        wheelCacheCtx.fillText(l1, r - 16, -7);
+        wheelCacheCtx.fillText(l2, r - 16, 7);
       } else {
-        wCtx.fillText(p.label, r - 16, 0);
+        wheelCacheCtx.fillText(p.label, r - 16, 0);
       }
-      wCtx.restore();
+      wheelCacheCtx.restore();
     });
 
     // 18 luminous pearl pegs along outer rim
     const pegs = n * 3;
     for (let k = 0; k < pegs; k++) {
-      const pa = wheelAngle + (k / pegs) * Math.PI * 2;
+      const pa = (k / pegs) * Math.PI * 2;
       const px = cx + Math.cos(pa) * (r + 7.5);
       const py = cy + Math.sin(pa) * (r + 7.5);
-      wCtx.fillStyle = isDim ? "#f5dfca" : "#fffdf9";
-      wCtx.beginPath();
-      wCtx.arc(px, py, 2.7, 0, Math.PI * 2);
-      wCtx.fill();
+      wheelCacheCtx.fillStyle = isDim ? "#f5dfca" : "#fffdf9";
+      wheelCacheCtx.beginPath();
+      wheelCacheCtx.arc(px, py, 2.7, 0, Math.PI * 2);
+      wheelCacheCtx.fill();
     }
 
     // Center rose-gold medallion hub
-    const hubGrad = wCtx.createLinearGradient(cx - 24, cy - 24, cx + 24, cy + 24);
+    const hubGrad = wheelCacheCtx.createLinearGradient(cx - 24, cy - 24, cx + 24, cy + 24);
     hubGrad.addColorStop(0, "#c64b7c");
     hubGrad.addColorStop(1, "#8f2650");
-    wCtx.fillStyle = hubGrad;
-    wCtx.beginPath();
-    wCtx.arc(cx, cy, 26, 0, Math.PI * 2);
-    wCtx.fill();
-    wCtx.strokeStyle = "#f2dec3";
-    wCtx.lineWidth = 2.5;
-    wCtx.stroke();
+    wheelCacheCtx.fillStyle = hubGrad;
+    wheelCacheCtx.beginPath();
+    wheelCacheCtx.arc(cx, cy, 26, 0, Math.PI * 2);
+    wheelCacheCtx.fill();
+    wheelCacheCtx.strokeStyle = "#f2dec3";
+    wheelCacheCtx.lineWidth = 2.5;
+    wheelCacheCtx.stroke();
 
     if (window.LilyGames?.drawStargazerLily) {
-      window.LilyGames.drawStargazerLily(wCtx, cx, cy, 14, 1, 0, true);
+      window.LilyGames.drawStargazerLily(wheelCacheCtx, cx, cy, 14, 1, 0, true);
     }
+  }
+
+  function drawSpinWheel() {
+    const isDim = document.body.classList.contains("is-dim");
+    const prizes = config.wheelPrizes || [];
+    const size = 360;
+    const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.5 : 2);
+    const targetPx = Math.round(size * dpr);
+    if (wheelCanvas.width !== targetPx || wheelCanvas.height !== targetPx) {
+      wheelCanvas.width = targetPx;
+      wheelCanvas.height = targetPx;
+    }
+    const nextKey = `${isDim ? 1 : 0}|${dpr}|${prizes.map((p) => p.label).join("|")}`;
+    if (wheelCacheKey !== nextKey) {
+      rebuildSpinWheelCache(size, dpr, isDim, prizes);
+      wheelCacheKey = nextKey;
+    }
+    wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    wCtx.clearRect(0, 0, size, size);
+    wCtx.save();
+    wCtx.translate(size / 2, size / 2);
+    wCtx.rotate(wheelAngle);
+    wCtx.drawImage(wheelCacheCanvas, -size / 2, -size / 2, size, size);
+    wCtx.restore();
   }
   window.addEventListener("atelier-theme-change", drawSpinWheel);
 
@@ -2266,43 +2273,63 @@
 
       let dragging = false;
       let lastPt = null;
-      let ticks = 0;
-      const scratchAt = (cx, cy) => {
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const x = ((cx - rect.left) / Math.max(1, rect.width)) * (canvas.width / dpr);
-        const y = ((cy - rect.top) / Math.max(1, rect.height)) * (canvas.height / dpr);
-        const ctx = canvas.getContext("2d");
-        ctx.save();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.globalCompositeOperation = "destination-out";
-        if (lastPt) {
-          ctx.lineCap = "round";
-          ctx.lineWidth = 54;
-          ctx.beginPath();
-          ctx.moveTo(lastPt.x, lastPt.y);
-          ctx.lineTo(x, y);
-          ctx.stroke();
+      let scratchRect = null;
+      const GRID_COLS = 24;
+      const GRID_ROWS = 12;
+      const totalCells = GRID_COLS * GRID_ROWS;
+      const clearedGrid = new Uint8Array(totalCells);
+      let clearedCount = 0;
+      const scratchCtx = canvas.getContext("2d");
+
+      const markClearedCoverage = (x, y, cssW, cssH, radius) => {
+        if (cssW < 10 || cssH < 10) return;
+        const minC = Math.max(0, Math.floor(((x - radius) / cssW) * GRID_COLS));
+        const maxC = Math.min(GRID_COLS - 1, Math.floor(((x + radius) / cssW) * GRID_COLS));
+        const minR = Math.max(0, Math.floor(((y - radius) / cssH) * GRID_ROWS));
+        const maxR = Math.min(GRID_ROWS - 1, Math.floor(((y + radius) / cssH) * GRID_ROWS));
+        const r2 = radius * radius;
+        for (let row = minR; row <= maxR; row++) {
+          const cyCell = ((row + 0.5) / GRID_ROWS) * cssH;
+          const dy = cyCell - y;
+          for (let col = minC; col <= maxC; col++) {
+            const idx = row * GRID_COLS + col;
+            if (clearedGrid[idx]) continue;
+            const cxCell = ((col + 0.5) / GRID_COLS) * cssW;
+            const dx = cxCell - x;
+            if (dx * dx + dy * dy <= r2) {
+              clearedGrid[idx] = 1;
+              clearedCount += 1;
+            }
+          }
         }
-        ctx.beginPath();
-        ctx.arc(x, y, 27, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        lastPt = { x, y };
-        ticks += 1;
-        if (ticks % 6 === 0) checkDone(cx, cy);
       };
 
-      const checkDone = (cx, cy) => {
-        if (wrap.classList.contains("is-revealed")) return;
-        const px = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
-        let cleared = 0;
-        const step = 64;
-        const total = Math.floor(px.length / step);
-        for (let i = 3; i < px.length; i += step) {
-          if (px[i] < 40) cleared += 1;
+      const scratchAt = (cx, cy) => {
+        const rect = scratchRect || canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = canvas.width / dpr;
+        const cssH = canvas.height / dpr;
+        const x = ((cx - rect.left) / Math.max(1, rect.width)) * cssW;
+        const y = ((cy - rect.top) / Math.max(1, rect.height)) * cssH;
+        scratchCtx.save();
+        scratchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        scratchCtx.globalCompositeOperation = "destination-out";
+        if (lastPt) {
+          scratchCtx.lineCap = "round";
+          scratchCtx.lineWidth = 54;
+          scratchCtx.beginPath();
+          scratchCtx.moveTo(lastPt.x, lastPt.y);
+          scratchCtx.lineTo(x, y);
+          scratchCtx.stroke();
+          markClearedCoverage((lastPt.x + x) * 0.5, (lastPt.y + y) * 0.5, cssW, cssH, 27);
         }
-        if (cleared / Math.max(1, total) > 0.28) {
+        scratchCtx.beginPath();
+        scratchCtx.arc(x, y, 27, 0, Math.PI * 2);
+        scratchCtx.fill();
+        scratchCtx.restore();
+        markClearedCoverage(x, y, cssW, cssH, 27);
+        lastPt = { x, y };
+        if (clearedCount / totalCells > 0.32) {
           revealCoupon(cx, cy);
         }
       };
@@ -2311,17 +2338,18 @@
         e.preventDefault();
         dragging = true;
         lastPt = null;
+        scratchRect = canvas.getBoundingClientRect();
         canvas.setPointerCapture?.(e.pointerId);
         scratchAt(e.clientX, e.clientY);
       });
       canvas.addEventListener("pointermove", (e) => {
         if (dragging) scratchAt(e.clientX, e.clientY);
       });
-      const stop = (e) => {
+      const stop = () => {
         if (!dragging) return;
         dragging = false;
         lastPt = null;
-        checkDone(e.clientX, e.clientY);
+        scratchRect = null;
       };
       canvas.addEventListener("pointerup", stop);
       canvas.addEventListener("pointercancel", stop);
@@ -2696,7 +2724,7 @@
     if (hugDown) {
       if (hugProg < 100) {
         hugProg = Math.min(100, hugProg + dt * 0.032);
-        hugFill.style.height = `${hugProg}%`;
+        hugFill.style.transform = `scaleY(${(hugProg / 100).toFixed(4)})`;
         hugWarmthWash.style.opacity = String((hugProg / 100).toFixed(2));
         setHugAuraLevel(Math.max(0.28, hugProg / 100));
         hugPercent.textContent = `${Math.round(hugProg)}%`;
@@ -2719,13 +2747,13 @@
       if (hugProg < 100) scheduleHugTick();
     } else if (hugProg > 0 && hugProg < 100) {
       hugProg = Math.max(0, hugProg - dt * 0.1);
-      hugFill.style.height = `${hugProg}%`;
+      hugFill.style.transform = `scaleY(${(hugProg / 100).toFixed(4)})`;
       hugWarmthWash.style.opacity = String((hugProg / 100).toFixed(2));
       setHugAuraLevel(hugProg / 100);
       hugPad.classList.toggle("is-filled", hugProg > 55);
       if (hugProg <= 1) {
         hugProg = 0;
-        hugFill.style.height = "0%";
+        hugFill.style.transform = "scaleY(0)";
         hugWarmthWash.style.opacity = "0";
         setHugAuraLevel(0);
         hugPercent.textContent = "Tahan";
@@ -2743,7 +2771,7 @@
     hugPad.setPointerCapture?.(e.pointerId);
     if (hugProg >= 100) {
       hugProg = 0;
-      hugFill.style.height = "0%";
+      hugFill.style.transform = "scaleY(0)";
       hugPad.classList.remove("is-filled");
     }
     hugCompletedThisHold = false;
@@ -3051,14 +3079,29 @@
     let x = 0, y = 0, w = 0, h = 0;
     let vx = 0, vy = 0, vw = 0, vh = 0;
     let tx = 0, ty = 0, tw = 0, th = 0;
+    let baseW = 0, baseH = 0;
 
+    function ensureBaseSize(nextW, nextH) {
+      if (Math.abs(nextW - baseW) > 0.25 || Math.abs(nextH - baseH) > 0.25) {
+        baseW = Math.max(8, nextW);
+        baseH = Math.max(8, nextH);
+        lens.style.width = `${baseW.toFixed(2)}px`;
+        lens.style.height = `${baseH.toFixed(2)}px`;
+      }
+    }
+
+    // 100% pure GPU transform per frame (ZERO width/height layout reflows during spring!)
     function applyLens(sx = 1, sy = 1) {
-      lens.style.width = `${w.toFixed(2)}px`;
-      lens.style.height = `${h.toFixed(2)}px`;
+      const safeW = Math.max(8, baseW || tw || w || 8);
+      const safeH = Math.max(8, baseH || th || h || 8);
+      const morphX = (w / safeW) * sx;
+      const morphY = (h / safeH) * sy;
+      const drawX = x + (w - safeW) * 0.5;
+      const drawY = y + (h - safeH) * 0.5;
       lens.style.transform =
-        sx === 1 && sy === 1
-          ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`
-          : `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+        Math.abs(morphX - 1) < 0.001 && Math.abs(morphY - 1) < 0.001
+          ? `translate3d(${drawX.toFixed(2)}px, ${drawY.toFixed(2)}px, 0)`
+          : `translate3d(${drawX.toFixed(2)}px, ${drawY.toFixed(2)}px, 0) scale(${morphX.toFixed(4)}, ${morphY.toFixed(4)})`;
     }
 
     function snapToTarget() {
@@ -3068,6 +3111,7 @@
       }
       x = tx; y = ty; w = tw; h = th;
       vx = 0; vy = 0; vw = 0; vh = 0;
+      ensureBaseSize(tw, th);
       lens.classList.remove("is-gliding");
       applyLens(1, 1);
     }
@@ -3160,16 +3204,18 @@
       if (shouldSnap) {
         snapToTarget();
       } else {
+        ensureBaseSize(tw, th);
         const dist = Math.hypot(tx - x, ty - y);
         if (dist > 1) lens.classList.add("is-gliding");
         wakeSpring();
       }
     }
 
-    // Specular caustic light reflection follows pointer smoothly across the glass bar
+    // Specular caustic light reflection follows mouse smoothly across the glass bar (zero touch layout reads!)
     container.addEventListener(
       "pointermove",
       (e) => {
+        if (e.pointerType !== "mouse") return;
         const rect = container.getBoundingClientRect();
         if (rect.width < 10) return;
         const lx = Math.max(0, Math.min(rect.width, e.clientX - rect.left));

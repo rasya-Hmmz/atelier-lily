@@ -472,7 +472,8 @@
         hudPrevMult = mult;
       }
       if (shieldPill && (force || shieldActive !== hudPrevShield)) {
-        shieldPill.hidden = !shieldActive;
+        shieldPill.classList.toggle("is-active", shieldActive);
+        shieldPill.setAttribute("aria-hidden", String(!shieldActive));
         hudPrevShield = shieldActive;
       }
     }
@@ -1135,6 +1136,7 @@
 
       const nextW = Math.floor(rect.width);
       const nextH = Math.floor(rect.height);
+      cachedCanvasLeft = rect.left;
       const widthChanged = Math.abs(nextW - W) > 2;
       const heightDiff = Math.abs(nextH - H);
 
@@ -1191,21 +1193,31 @@
       }
     }
 
-    canvas.addEventListener("pointermove", (e) => {
-      if (!running || paused) return;
-      const rect = canvas.getBoundingClientRect();
-      targetX = Math.max(54, Math.min(W - 54, e.clientX - rect.left));
-    });
+    let cachedCanvasLeft = 0;
+    function syncCanvasLeft() {
+      cachedCanvasLeft = canvas.getBoundingClientRect().left;
+    }
+
+    canvas.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!running || paused) return;
+        targetX = Math.max(54, Math.min(W - 54, e.clientX - cachedCanvasLeft));
+      },
+      { passive: true }
+    );
     canvas.addEventListener("pointerdown", (e) => {
       if (!running) return;
       e.preventDefault();
       canvas.setPointerCapture?.(e.pointerId);
-      const rect = canvas.getBoundingClientRect();
-      targetX = Math.max(54, Math.min(W - 54, e.clientX - rect.left));
+      syncCanvasLeft();
+      targetX = Math.max(54, Math.min(W - 54, e.clientX - cachedCanvasLeft));
       if (paused) {
         togglePause(false);
       }
     });
+    canvas.addEventListener("pointerenter", syncCanvasLeft, { passive: true });
+    window.addEventListener("resize", syncCanvasLeft, { passive: true });
 
     window.addEventListener("keydown", (e) => {
       if (!running || paused) return;
