@@ -35,7 +35,7 @@
     rel="stylesheet"
   />
   <link rel="preload" as="image" href="assets/hero-lily-4k.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=99" />
+  <link rel="stylesheet" href="styles.css?v=100" />
   <script type="importmap">
     {
       "imports": {
@@ -598,15 +598,22 @@
           <div class="chat-quick-replies" id="chat-quick-replies"></div>
 
           <form class="chat-composer" id="chat-composer" autocomplete="off">
-            <input
-              type="text"
-              id="chat-free-input"
-              class="chat-free-input"
-              placeholder="Tulis pesan ke WA aku..."
-              maxlength="160"
-              aria-label="Tulis pesan untuk langsung dikirim ke WhatsApp Rasya"
-            />
-            <button type="submit" class="chat-send-btn">Kirim WA ↗</button>
+            <div class="chat-composer-pill">
+              <input
+                type="text"
+                id="chat-free-input"
+                class="chat-free-input"
+                placeholder="Ketik pesan buat masuk ke WA aku..."
+                maxlength="240"
+                aria-label="Tulis pesan untuk langsung dikirim ke WhatsApp Rasya"
+              />
+              <button type="submit" class="chat-send-btn">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.72-.16 1.4z"/>
+                </svg>
+                <span>Kirim WA</span>
+              </button>
+            </div>
           </form>
         </div>
 
@@ -924,29 +931,59 @@
     </div>
   </dialog>
 
-  <!-- Liquid Glass WhatsApp Handoff Sheet (Preview + Editable + Real <a> Direct Launch, Anti Popup-Block!) -->
+  <!-- Liquid Glass WhatsApp Handoff Sheet (Luxury Chat Bubble Preview + Quick Addons + Direct Launch) -->
   <dialog id="wa-handoff-dialog" class="cute-dialog wa-handoff-dialog" aria-labelledby="wa-sheet-title">
     <div class="dialog-inner wa-sheet-inner">
       <div class="dialog-head wa-sheet-head">
         <div class="wa-sheet-id">
           <span class="wa-sheet-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
               <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.72-.16 1.4z"/>
             </svg>
+            <i class="wa-online-dot"></i>
           </span>
-          <div>
-            <p class="cute-tag wa-sheet-tag" id="wa-sheet-tag">Langsung ke WhatsApp Rasya</p>
-            <h2 id="wa-sheet-title">Pesan udah siap dikirim</h2>
+          <div class="wa-sheet-title-wrap">
+            <h2 id="wa-sheet-title">Chat WA Rasya</h2>
+            <p class="wa-sheet-tag" id="wa-sheet-tag">Siap bales chat sayang</p>
           </div>
         </div>
-        <button type="button" id="close-wa-sheet" class="dialog-close" aria-label="Tutup">&times;</button>
+        <button type="button" id="close-wa-sheet" class="dialog-close wa-close-btn" aria-label="Tutup">&times;</button>
       </div>
 
-      <p class="wa-sheet-sub" id="wa-sheet-sub">Langsung kirim aja, atau tambahin kata-kata dulu kalau sayang mau.</p>
+      <p class="wa-sheet-sub" id="wa-sheet-sub">Boleh tambahin atau ubah kata-katanya dulu sebelum dikirim ya, ayy.</p>
 
-      <div class="wa-preview-box">
-        <span class="wa-preview-kicker">Isi pesan buat Rasya</span>
-        <textarea id="wa-sheet-message" class="wa-sheet-textarea" rows="5" maxlength="500" aria-label="Pratinjau pesan WhatsApp"></textarea>
+      <div class="wa-preview-stage">
+        <div class="wa-stage-top">
+          <span class="wa-preview-kicker">Pesan untuk Rasya</span>
+          <button type="button" id="wa-sheet-clear-btn" class="wa-clear-btn" aria-label="Bersihkan pesan">Hapus</button>
+        </div>
+        <div class="wa-bubble-card">
+          <textarea
+            id="wa-sheet-message"
+            class="wa-sheet-textarea"
+            rows="3"
+            maxlength="500"
+            placeholder="Tulis apa aja yang lagi sayang mau bilang ke aku..."
+            aria-label="Isi pesan WhatsApp untuk Rasya"
+          ></textarea>
+          <div class="wa-bubble-meta">
+            <span id="wa-sheet-char-count">0/500</span>
+            <span class="wa-bubble-status">
+              <span>Sekarang</span>
+              <svg viewBox="0 0 20 12" width="15" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1.5 6.5L5 10l6.5-8"></path>
+                <path d="M6.5 6.5L10 10l8-9"></path>
+              </svg>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wa-quick-addons" id="wa-quick-addons" aria-label="Tambah kata manis cepat">
+        <button type="button" class="wa-addon-chip" data-wa-addon="Kangen kamu ayy 🤍">+ Kangen ayy 🤍</button>
+        <button type="button" class="wa-addon-chip" data-wa-addon="Call bentar yuk sayang">+ Call bentar yuk</button>
+        <button type="button" class="wa-addon-chip" data-wa-addon="Pengen dipeluk jauh 🌷">+ Peluk jauh 🌷</button>
+        <button type="button" class="wa-addon-chip" data-wa-addon="Lagi pengen dimanjain nih">+ Lagi manja nih</button>
       </div>
 
       <div class="wa-sheet-actions">
@@ -954,23 +991,29 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
             <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.72-.16 1.4z"/>
           </svg>
-          <span>Lanjut ke WhatsApp</span>
+          <span>Kirim ke WhatsApp</span>
           <span aria-hidden="true">↗</span>
         </a>
-        <button type="button" id="wa-sheet-copy-btn" class="btn-soft-pink wa-copy-btn">Salin pesan</button>
+        <button type="button" id="wa-sheet-copy-btn" class="btn-soft-pink wa-copy-btn" aria-label="Salin isi pesan">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2.5"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="wa-sheet-copy-label">Salin</span>
+        </button>
       </div>
-      <p class="small-status wa-sheet-note" id="wa-sheet-note" aria-live="polite">Langsung kebuka di chat WA aku ya, sayang.</p>
+      <p class="small-status wa-sheet-note" id="wa-sheet-note" aria-live="polite" hidden></p>
     </div>
   </dialog>
 
   <!-- Floating Production Toast Notification -->
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="store.js?v=99"></script>
-  <script src="config.js?v=99"></script>
-  <script src="games.js?v=99"></script>
-  <script src="puzzle.js?v=99"></script>
-  <script type="module" src="bouquet-3d.js?v=99"></script>
-  <script src="app.js?v=99"></script>
+  <script src="store.js?v=100"></script>
+  <script src="config.js?v=100"></script>
+  <script src="games.js?v=100"></script>
+  <script src="puzzle.js?v=100"></script>
+  <script type="module" src="bouquet-3d.js?v=100"></script>
+  <script src="app.js?v=100"></script>
 </body>
 </html>

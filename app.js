@@ -333,7 +333,7 @@
   }
 
   // =========================================================================
-  // 1C. Liquid Glass WhatsApp Handoff Sheet (Anti Popup-Block, Editable Preview)
+  // 1C. Liquid Glass WhatsApp Handoff Sheet (Luxury Chat Bubble + Quick Addons)
   // =========================================================================
   const waSheetDialog = document.getElementById("wa-handoff-dialog");
   const waSheetCloseBtn = document.getElementById("close-wa-sheet");
@@ -341,8 +341,12 @@
   const waSheetTitleEl = document.getElementById("wa-sheet-title");
   const waSheetSubEl = document.getElementById("wa-sheet-sub");
   const waSheetTextarea = document.getElementById("wa-sheet-message");
+  const waSheetCharCount = document.getElementById("wa-sheet-char-count");
+  const waSheetClearBtn = document.getElementById("wa-sheet-clear-btn");
+  const waSheetAddonBtns = document.querySelectorAll("[data-wa-addon]");
   const waSheetOpenLink = document.getElementById("wa-sheet-open-link");
   const waSheetCopyBtn = document.getElementById("wa-sheet-copy-btn");
+  const waSheetCopyLabel = document.getElementById("wa-sheet-copy-label");
   const waSheetNoteEl = document.getElementById("wa-sheet-note");
 
   function buildWaUrl(num, text) {
@@ -351,10 +355,23 @@
     return `https://wa.me/${clean}?text=${encodeURIComponent(text || "")}`;
   }
 
-  function syncWaSheetHref() {
-    if (!waSheetOpenLink || !waSheetTextarea) return;
+  function autoSizeWaTextarea() {
+    if (!waSheetTextarea) return;
+    waSheetTextarea.style.height = "auto";
+    const nextH = Math.max(68, Math.min(168, waSheetTextarea.scrollHeight));
+    waSheetTextarea.style.height = `${nextH}px`;
+  }
+
+  function syncWaSheetState() {
+    if (!waSheetTextarea) return;
+    const raw = waSheetTextarea.value;
+    const text = raw.trim();
+    if (waSheetCharCount) waSheetCharCount.textContent = `${raw.length}/500`;
+    if (waSheetClearBtn) waSheetClearBtn.hidden = raw.length === 0;
+    autoSizeWaTextarea();
+
+    if (!waSheetOpenLink) return;
     const cleanWa = (config.whatsappNumber || "").replace(/\D/g, "");
-    const text = waSheetTextarea.value.trim();
     if (cleanWa) {
       waSheetOpenLink.href = buildWaUrl(cleanWa, text);
       waSheetOpenLink.hidden = false;
@@ -363,10 +380,16 @@
     }
   }
 
+  function setWaSheetNote(msg = "") {
+    if (!waSheetNoteEl) return;
+    waSheetNoteEl.textContent = msg;
+    waSheetNoteEl.hidden = !msg;
+  }
+
   function openWhatsAppSheet({
     tag = "",
-    title = "Pesan udah siap dikirim",
-    subtitle = "Langsung kirim aja, atau tambahin kata-kata dulu kalau sayang mau.",
+    title = "",
+    subtitle = "Boleh tambahin atau ubah kata-katanya dulu sebelum dikirim ya, ayy.",
     message = ""
   } = {}) {
     const sender = (config.senderName || "Rasya").trim();
@@ -376,23 +399,41 @@
       if (url) window.open(url, "_blank", "noopener");
       return;
     }
-    if (waSheetTagEl) waSheetTagEl.textContent = tag || `Langsung ke WhatsApp ${sender}`;
-    if (waSheetTitleEl) waSheetTitleEl.textContent = title;
-    if (waSheetSubEl) waSheetSubEl.textContent = subtitle;
-    if (waSheetTextarea) waSheetTextarea.value = message;
-    if (waSheetCopyBtn) waSheetCopyBtn.textContent = "Salin pesan";
-    if (waSheetNoteEl) {
-      waSheetNoteEl.textContent = cleanWa
-        ? `Langsung kebuka di chat WhatsApp ${sender} ya, sayang.`
-        : `Nomor WA belum diatur — klik Salin pesan terus kirim manual ke ${sender} ya.`;
+    if (waSheetTitleEl) waSheetTitleEl.textContent = title || `Chat WA ${sender}`;
+    if (waSheetTagEl) waSheetTagEl.textContent = tag || "Siap bales chat sayang";
+    if (waSheetSubEl) {
+      waSheetSubEl.textContent = subtitle;
+      waSheetSubEl.hidden = !subtitle;
     }
-    syncWaSheetHref();
+    if (waSheetTextarea) waSheetTextarea.value = message;
+    if (waSheetCopyLabel) waSheetCopyLabel.textContent = "Salin";
+    setWaSheetNote(cleanWa ? "" : `Nomor WA belum diatur — klik Salin terus kirim manual ke ${sender} ya.`);
     if (!waSheetDialog.open) waSheetDialog.showModal();
+    window.requestAnimationFrame(syncWaSheetState);
   }
 
   if (waSheetTextarea) {
-    waSheetTextarea.addEventListener("input", syncWaSheetHref);
+    waSheetTextarea.addEventListener("input", syncWaSheetState);
   }
+  if (waSheetClearBtn && waSheetTextarea) {
+    waSheetClearBtn.addEventListener("click", () => {
+      waSheetTextarea.value = "";
+      syncWaSheetState();
+      waSheetTextarea.focus();
+    });
+  }
+  waSheetAddonBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!waSheetTextarea) return;
+      const addon = btn.getAttribute("data-wa-addon") || "";
+      if (!addon) return;
+      const cur = waSheetTextarea.value.trim();
+      const next = cur ? `${cur}\n${addon}` : addon;
+      waSheetTextarea.value = next.slice(0, 500);
+      syncWaSheetState();
+      playChime(659.25, 0.4, 0.018);
+    });
+  });
   if (waSheetCloseBtn && waSheetDialog) {
     waSheetCloseBtn.addEventListener("click", () => waSheetDialog.close());
     waSheetDialog.addEventListener("click", (e) => {
@@ -400,8 +441,14 @@
     });
   }
   if (waSheetOpenLink && waSheetDialog) {
-    waSheetOpenLink.addEventListener("click", () => {
-      syncWaSheetHref();
+    waSheetOpenLink.addEventListener("click", (e) => {
+      syncWaSheetState();
+      if (waSheetTextarea && !waSheetTextarea.value.trim()) {
+        e.preventDefault();
+        setWaSheetNote("Tulis dulu pesannya di kotak atas atau tap pilihan cepat ya, ayy.");
+        waSheetTextarea.focus();
+        return;
+      }
       playChime(659.25, 0.55, 0.022);
       showToast(`Membuka WhatsApp ke ${config.senderName || "Rasya"}...`);
       window.setTimeout(() => {
@@ -412,17 +459,21 @@
   if (waSheetCopyBtn && waSheetTextarea) {
     waSheetCopyBtn.addEventListener("click", async () => {
       const txt = waSheetTextarea.value.trim();
-      if (!txt) return;
+      if (!txt) {
+        setWaSheetNote("Belum ada pesan yang bisa disalin nih, ayy.");
+        waSheetTextarea.focus();
+        return;
+      }
       try {
         await navigator.clipboard.writeText(txt);
-        waSheetCopyBtn.textContent = "Udah kesalin ✓";
-        if (waSheetNoteEl) waSheetNoteEl.textContent = "Pesannya udah kesalin! Tinggal tempel di WA ya, ayy.";
+        if (waSheetCopyLabel) waSheetCopyLabel.textContent = "Tersalin ✓";
+        setWaSheetNote("Pesannya udah kesalin — tinggal tempel di WA ya, ayy.");
         showToast("Pesannya udah kesalin ya, ayy!");
         window.setTimeout(() => {
-          if (waSheetCopyBtn) waSheetCopyBtn.textContent = "Salin pesan";
+          if (waSheetCopyLabel) waSheetCopyLabel.textContent = "Salin";
         }, 2000);
       } catch {
-        if (waSheetNoteEl) waSheetNoteEl.textContent = "Tekan & salin manual teks di kotak atas ya, sayang.";
+        setWaSheetNote("Tekan & salin manual teks di bubble atas ya, sayang.");
       }
     });
   }
@@ -1795,8 +1846,9 @@
       if (!cleanWa) return;
       e.preventDefault();
       openWhatsAppSheet({
-        title: `Chat langsung ke ${config.senderName || "Rasya"}`,
-        subtitle: "Langsung kebuka di WA aku ya sayang — boleh tambahin apa aja juga.",
+        title: `Chat WA ${config.senderName || "Rasya"}`,
+        tag: "Siap bales chat sayang",
+        subtitle: "Boleh tambahin kata-kata dulu di bubble bawah ya, ayy.",
         message: "Hai sayang 🌷 aku lagi buka web lily dari kamu nih, makasih ya ayy 🤍"
       });
     });
@@ -1816,8 +1868,9 @@
       if (cleanWa) {
         appendChatBubble("Siap masuk WA Rasya · tap buat buka lagi ↗", "wa-sent", text);
         openWhatsAppSheet({
-          title: `Kirim pesan ke ${config.senderName || "Rasya"}`,
-          subtitle: "Pesan kamu udah siap, tinggal pencet tombol hijau di bawah ya sayang.",
+          title: `Kirim ke ${config.senderName || "Rasya"}`,
+          tag: "Pesan udah siap dikirim",
+          subtitle: "Cek dulu pesannya di bawah, tinggal pencet Kirim ke WhatsApp ya sayang.",
           message: text
         });
       } else {
