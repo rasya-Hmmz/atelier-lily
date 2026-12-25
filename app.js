@@ -3149,6 +3149,38 @@
     let vx = 0, vy = 0, vw = 0, vh = 0;
     let tx = 0, ty = 0, tw = 0, th = 0;
     let baseW = 0, baseH = 0;
+    let glideTabs = [];
+    let lensUnderTab = null;
+
+    function clearLensUnder() {
+      container.classList.remove("is-bar-gliding");
+      if (lensUnderTab) {
+        lensUnderTab.classList.remove("is-lens-under");
+        lensUnderTab = null;
+      }
+      glideTabs = [];
+    }
+
+    function updateLensUnder() {
+      if (isDragging || !glideTabs.length) return;
+      const cx = x + w * 0.5;
+      let nearest = glideTabs[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < glideTabs.length; i++) {
+        const t = glideTabs[i];
+        const tc = t.offsetLeft + t.offsetWidth * 0.5;
+        const d = Math.abs(cx - tc);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = t;
+        }
+      }
+      if (nearest !== lensUnderTab) {
+        if (lensUnderTab) lensUnderTab.classList.remove("is-lens-under");
+        lensUnderTab = nearest;
+        if (lensUnderTab) lensUnderTab.classList.add("is-lens-under");
+      }
+    }
 
     function ensureBaseSize(nextW, nextH) {
       if (Math.abs(nextW - baseW) > 0.25 || Math.abs(nextH - baseH) > 0.25) {
@@ -3184,6 +3216,7 @@
       vx = 0; vy = 0; vw = 0; vh = 0;
       ensureBaseSize(tw, th);
       lens.classList.remove("is-gliding");
+      clearLensUnder();
       applyLens(1, 1);
     }
 
@@ -3241,6 +3274,7 @@
       }
 
       applyLens(sx, sy);
+      updateLensUnder();
       rafId = window.requestAnimationFrame(stepSpring);
     }
 
@@ -3291,7 +3325,12 @@
         }
         const dist = Math.hypot(tx - x, ty - y) + Math.abs(tw - w) + Math.abs(th - h);
         if (dist > 0.35) {
-          if (dist > 1) lens.classList.add("is-gliding");
+          if (dist > 1) {
+            lens.classList.add("is-gliding");
+            glideTabs = [...container.querySelectorAll(itemSelector)];
+            container.classList.add("is-bar-gliding");
+            updateLensUnder();
+          }
           wakeSpring();
         }
       }
@@ -3443,6 +3482,7 @@
             : Math.abs(dx) >= 5 && Math.abs(dx) >= Math.abs(dy) * 0.72;
           if (!isHorizontalIntent) return;
           isDragging = true;
+          clearLensUnder();
           container.classList.add("is-bar-dragging");
           lens.classList.add("is-dragging", "is-gliding");
           if (startActiveTab) {
