@@ -9,6 +9,27 @@
     });
   }
 
+  // Prevent accidental 2-finger pinch-zoom of the entire webpage on iOS/Android while keeping 3D Bouquet & Puzzle canvas zoom intact!
+  const allowCanvasPinch = (target) => Boolean(target && target.closest && target.closest("#bouquet-canvas, #puzzle-canvas"));
+  ["gesturestart", "gesturechange", "gestureend"].forEach((evName) => {
+    document.addEventListener(
+      evName,
+      (e) => {
+        if (!allowCanvasPinch(e.target)) e.preventDefault();
+      },
+      { passive: false }
+    );
+  });
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches && e.touches.length > 1 && !allowCanvasPinch(e.target)) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
   // Production Toast Notification Engine
   const appToastEl = document.getElementById("app-toast");
   let toastTimer = null;

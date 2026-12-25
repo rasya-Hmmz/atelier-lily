@@ -249,10 +249,19 @@ function createGiftTagMesh() {
     tagCtx.arc(38, h / 2, 11, 0, Math.PI * 2);
     tagCtx.fill();
     tagCtx.fillStyle = "#481f32";
-    tagCtx.font = 'italic 500 44px "Fraunces", Georgia, serif';
     tagCtx.textAlign = "center";
     tagCtx.textBaseline = "middle";
-    tagCtx.fillText((note || "Untuk Sayang").slice(0, 24), w / 2 + 16, h / 2 + 2);
+
+    // Dynamically auto-fit font size so ANY note up to 28 chars stays cleanly inside the gold frame!
+    const text = (note || "Untuk Sayang").trim().slice(0, 28) || "Untuk Sayang";
+    const maxTextW = w - 104;
+    let fontSize = 42;
+    while (fontSize > 22) {
+      tagCtx.font = `italic 500 ${fontSize}px "Fraunces", Georgia, serif`;
+      if (tagCtx.measureText(text).width <= maxTextW) break;
+      fontSize -= 2;
+    }
+    tagCtx.fillText(text, w / 2 + 18, h / 2 + 2, maxTextW);
     tex.needsUpdate = true;
   }
 

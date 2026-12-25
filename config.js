@@ -158,7 +158,7 @@ window.LILY_CARE_CONFIG = {
   // 3 Kartu Polaroid Kenangan (Foto bintang utama di tengah!)
   memories: [
     {
-      image: "assets/polaroid-left.jpg",
+      image: "assets/polaroid-left.jpg?v=103",
       date: "Bunga kesukaan kamu",
       caption: "Stargazer lily pink yang selalu bikin aku inget lembutnya kamu."
     },
@@ -168,7 +168,7 @@ window.LILY_CARE_CONFIG = {
       caption: "Mau lagi senyum ataupun cemberut pakai topi stroberi, ayy tetep jadi rumah dan kesayangan aku nomor satu."
     },
     {
-      image: "assets/polaroid-right.jpg",
+      image: "assets/polaroid-right.jpg?v=103",
       date: "Janji manis buat kita",
       caption: "Hari ini aku kirimin hangatnya dari jauh dulu ya ayy, nanti pas ketemu kita maem coklat anget sama stroberi bareng."
     }

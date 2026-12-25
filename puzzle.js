@@ -34,7 +34,7 @@
       id: "bouquet",
       title: "Buket Pagi",
       subtitle: "Buket lily cantik buat sayang",
-      src: "assets/polaroid-left.jpg",
+      src: "assets/polaroid-left.jpg?v=103",
       focusX: 0.5,
       focusY: 0.5,
       winNote: "Jago banget ayy! Buket lily-nya udah rapi banget nih."
@@ -43,7 +43,7 @@
       id: "cozy",
       title: "Coklat & Stroberi",
       subtitle: "Janji manis kita pas ketemu nanti",
-      src: "assets/polaroid-right.jpg",
+      src: "assets/polaroid-right.jpg?v=103",
       focusX: 0.5,
       focusY: 0.5,
       winNote: "Hebat banget, sayang! Mau langsung aku kirimin coklat hangat sama stroberi hari ini, atau kita makan bareng nanti pas ketemu?"
